@@ -413,3 +413,18 @@ async def test_the_reconstructed_open_anchors_the_first_bar() -> None:
     # Index 0 is the reconstructed 09:15, where by definition nothing had moved.
     assert view["pe_ce_chg"][0] == 0
     assert view["t"][0] == OPEN.isoformat()
+
+
+async def test_change_lines_move_when_the_broker_reports_no_day_change() -> None:
+    # Kite before its pre-open capture: every leg says `oi_change` = 0, meaning
+    # unknown. The cumulative lines must still track OI against the first capture.
+    snaps = [
+        _snap(0, (_row("CE", oi=1_000), _row("PE", oi=900))),
+        _snap(5, (_row("CE", oi=1_300), _row("PE", oi=850))),
+    ]
+
+    payload = await _service(snaps)(TENANT, "NIFTY")
+
+    assert payload["call_oi_chg"] == [0, 300]
+    assert payload["put_oi_chg"] == [0, -50]
+    assert payload["pe_ce_chg"] == [0, -350]

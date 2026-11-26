@@ -259,3 +259,54 @@ async def test_historical_with_no_archive_is_empty() -> None:
     # A past day with nothing captured is empty — it must not borrow today's chain.
     historical = await _service([])(TENANT, "NIFTY", trade_date=PAST)
     assert historical["data_quality"] == "empty"
+
+
+# -- a broker with no day-change (Kite before its pre-open capture) ---------
+
+
+async def test_change_is_measured_from_the_first_capture_when_the_broker_gives_none() -> None:
+    """Kite reports `oi_change` = 0 on every leg until previous-day OI is known.
+
+    Summing those zeros drew both change lines flat at 0 all session while the
+    total-OI chart beneath them moved. With no day-change to reconstruct the
+    open from, the earliest capture is the baseline, and change is OI against it.
+    """
+    late = ChainSnapshot(
+        captured_at=datetime(2026, 8, 4, 5, 0, tzinfo=UTC),
+        rows=(_row("CE", 1_000, 0), _row("PE", 900, 0)),
+        future_price=24_700.0,
+    )
+    later = ChainSnapshot(
+        captured_at=datetime(2026, 8, 4, 5, 30, tzinfo=UTC),
+        rows=(_row("CE", 1_250, 0), _row("PE", 800, 0)),
+        future_price=24_710.0,
+    )
+    latest = ChainSnapshot(
+        captured_at=datetime(2026, 8, 4, 6, 0, tzinfo=UTC),
+        rows=(
+            _row("CE", 1_400, 0),
+            _row("PE", 1_100, 0),
+            # Listed mid-session: no baseline, so no phantom jump in the totals.
+            _row("CE", 5_000, 0, strike=25_000.0),
+        ),
+        future_price=24_720.0,
+    )
+
+    payload = await _service([late, later, latest])(TENANT, "NIFTY")
+
+    assert payload["open_is_estimated"] is False
+    assert payload["call_oi_chg"] == [0, 250, 400]
+    assert payload["put_oi_chg"] == [0, -100, 200]
+
+
+async def test_a_real_day_change_is_still_the_authority() -> None:
+    # Frames that carry the broker's figure are summed as before, not differenced.
+    snaps = [
+        _snap(0, call_oi=1_000, put_oi=900, call_chg=100, put_chg=200),
+        _snap(1, call_oi=1_400, put_oi=1_500, call_chg=450, put_chg=650),
+    ]
+
+    payload = await _service(snaps)(TENANT, "NIFTY")
+
+    assert payload["call_oi_chg"] == [100, 450]
+    assert payload["put_oi_chg"] == [200, 650]

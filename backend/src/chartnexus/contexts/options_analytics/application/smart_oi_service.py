@@ -54,6 +54,7 @@ from chartnexus.contexts.options_analytics.application.ports import (
 from chartnexus.contexts.options_analytics.application.session import (
     attach_utc,
     drop_future,
+    fill_day_change,
     future_of,
     iso,
     live_proxy_frames,
@@ -161,6 +162,9 @@ class GetSmartOi:
         reconstructed = session_open_frame(ordered)
         if reconstructed is not None:
             ordered = [reconstructed, *ordered]
+        # Kite reports no day-change until its pre-open capture has run; measure
+        # those frames against the baseline instead of summing zeros.
+        ordered = fill_day_change(ordered)
 
         return _payload(
             symbol,

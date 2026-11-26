@@ -140,6 +140,46 @@ def session_open_frame(ordered: list[ChainSnapshot]) -> ChainSnapshot | None:
     )
 
 
+def fill_day_change(ordered: list[ChainSnapshot]) -> list[ChainSnapshot]:
+    """Give every frame a usable ``oi_change``, measured from ``ordered[0]``.
+
+    The change totals on the Put-Call Ratio and Smart OI pages sum each leg's
+    ``oi_change``. That is right when the broker reports one, but Kite publishes
+    no previous-day OI: until the pre-open capture has run, every leg carries an
+    ``oi_change`` of zero meaning *unknown*. :func:`session_open_frame` already
+    sees this and falls back to the earliest capture as the baseline, yet the
+    sums still read the zeros, so both change lines sat flat at 0 all session
+    while the total-OI chart below them plainly moved.
+
+    A frame whose legs report no day-change at all is restated against the
+    baseline frame, leg by leg: ``oi - baseline_oi``. A frame that does carry
+    the broker's figure is left alone, since that figure stays the authority.
+    A leg missing from the baseline (a strike listed mid-session) gets 0, so a
+    new strike does not show up as a sudden jump in the totals.
+
+    ``ordered`` must be sorted oldest-first, with any reconstructed open already
+    at index 0.
+    """
+    if not ordered:
+        return ordered
+
+    baseline = {(row.strike, row.option_type.upper()): row.oi for row in ordered[0].rows}
+    filled: list[ChainSnapshot] = []
+    for frame in ordered:
+        if any(row.oi_change for row in frame.rows):
+            filled.append(frame)
+            continue
+        rows = tuple(
+            replace(
+                row,
+                oi_change=row.oi - baseline.get((row.strike, row.option_type.upper()), row.oi),
+            )
+            for row in frame.rows
+        )
+        filled.append(replace(frame, rows=rows))
+    return filled
+
+
 def live_proxy_frames(
     rows: tuple[ChainRow, ...],
     now: datetime,
