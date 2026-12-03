@@ -99,7 +99,7 @@
 
 .nav-item.active .nav-ico {
   background: var(--cn-accent);
-  color: var(--cn-on-brand, #fff);
+  color: var(--cn-on-accent);
 }
 
 .nav-text {

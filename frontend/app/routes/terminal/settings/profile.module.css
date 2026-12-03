@@ -70,7 +70,7 @@
   height: 4rem;
   border-radius: 50%;
   background: var(--cn-accent);
-  color: var(--cn-on-brand, #fff);
+  color: var(--cn-on-accent);
   font-size: var(--cn-text-2xl);
   font-weight: 700;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--cn-accent) 20%, transparent);
@@ -167,7 +167,7 @@
   border: none;
   border-radius: 999px;
   background: var(--cn-accent);
-  color: var(--cn-on-brand, #fff);
+  color: var(--cn-on-accent);
   font-size: var(--cn-text-sm);
   font-weight: 700;
   cursor: pointer;

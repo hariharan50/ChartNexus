@@ -96,7 +96,7 @@
 
 .toggleOn {
   background: var(--cn-accent);
-  color: var(--cn-on-brand, #fff);
+  color: var(--cn-on-accent);
   font-weight: 600;
 }
 

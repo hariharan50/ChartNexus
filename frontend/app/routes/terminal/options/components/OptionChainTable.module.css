@@ -30,7 +30,7 @@
 
 .filter button.active {
   background: var(--cn-accent);
-  color: #fff;
+  color: var(--cn-on-accent);
 }
 
 .legend {

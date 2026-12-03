@@ -136,7 +136,7 @@
   padding: 0.125rem 0.4375rem;
   border-radius: 999px;
   background: var(--cn-accent);
-  color: var(--cn-on-brand, #fff);
+  color: var(--cn-on-accent);
   font-size: 0.5625rem;
   font-weight: 700;
   letter-spacing: 0.06em;

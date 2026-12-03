@@ -78,7 +78,7 @@
   padding: 0 0.25rem;
   border-radius: 999px;
   background: var(--cn-accent);
-  color: #fff;
+  color: var(--cn-on-accent);
   font-size: var(--cn-text-xs);
   font-weight: 700;
 }

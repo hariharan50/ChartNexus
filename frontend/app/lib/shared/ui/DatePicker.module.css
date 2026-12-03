@@ -139,7 +139,7 @@
    the app's accent so it reads in both themes. */
 .day.selected {
   background: var(--cn-accent);
-  color: #fff;
+  color: var(--cn-on-accent);
   font-weight: 700;
 }
 

@@ -689,7 +689,7 @@
 
 .viewActive {
   background: var(--cn-accent);
-  color: #fff;
+  color: var(--cn-on-accent);
 }
 
 @media (hover: hover) {
@@ -727,7 +727,7 @@
   height: 36px;
   flex: none;
   border-radius: 50%;
-  color: #fff;
+  color: var(--cn-on-accent);
   font-weight: 800;
   background: var(--cn-accent);
   box-shadow: 0 4px 14px -5px var(--cn-accent);
@@ -766,7 +766,7 @@
   border: none;
   border-radius: var(--cn-radius-md, 0.5rem);
   background: var(--cn-accent);
-  color: #fff;
+  color: var(--cn-on-accent);
   font-size: var(--cn-text-sm);
   font-weight: 600;
   cursor: pointer;
@@ -908,7 +908,7 @@
   border: none;
   border-radius: var(--cn-radius-md, 0.5rem);
   background: var(--cn-accent);
-  color: #fff;
+  color: var(--cn-on-accent);
   font-size: var(--cn-text-sm);
   font-weight: 600;
   cursor: pointer;

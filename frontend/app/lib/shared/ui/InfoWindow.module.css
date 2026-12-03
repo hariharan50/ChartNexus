@@ -86,7 +86,7 @@
   flex: none;
   border-radius: 50%;
   background: var(--cn-accent);
-  color: #fff;
+  color: var(--cn-on-accent);
   font-weight: 800;
 }
 

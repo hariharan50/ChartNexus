@@ -48,7 +48,7 @@
   height: 1.875rem;
   border-radius: var(--cn-radius);
   background: var(--cn-accent);
-  color: #fff;
+  color: var(--cn-on-accent);
 }
 
 .mark svg {
@@ -321,7 +321,7 @@
   height: 1.75rem;
   border-radius: 50%;
   background: var(--cn-accent);
-  color: #fff;
+  color: var(--cn-on-accent);
   font-size: var(--cn-text-xs);
   font-weight: 700;
 }
@@ -370,7 +370,7 @@
   height: 2.5rem;
   border-radius: 50%;
   background: var(--cn-accent);
-  color: var(--cn-on-brand, #fff);
+  color: var(--cn-on-accent);
   font-size: var(--cn-text-base);
   font-weight: 700;
 }
