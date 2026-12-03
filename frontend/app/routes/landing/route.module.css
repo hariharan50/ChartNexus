@@ -9,6 +9,24 @@
    same technique the auth layout uses.
    --------------------------------------------------------------------------- */
 
+/* Source Serif 4, self-hosted — the landing's heading face.
+   Same arrangement as Inter in app.css: the latin subset of the variable
+   weight axis, vendored from @fontsource-variable/source-serif-4 5.3.0
+   (`source-serif-4-latin-wght-normal`), licensed OFL-1.1. Self-hosted rather
+   than linked from Google Fonts because the page CSP allows only same-origin
+   styles and fonts. Only the landing names this family, so the terminal never
+   downloads it. */
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('/fonts/source-serif-4-latin-var.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 .landing {
   /* Generic app tokens, re-pinned to the reference palette so reused chrome
      (the ChainWidget, DataSourceBadge) inherits the new look for free. */
@@ -20,9 +38,14 @@
   --cn-field-bg: #1f1f1f;
   --cn-field-border: #333333;
 
-  --cn-text: #e3e3e3;
-  --cn-text-muted: #8a8a8a; /* 5.1:1 on #131313 */
-  --cn-text-subtle: #9a9aa2; /* 6.3:1 — the reference's #6a6a6a fails AA on this ground */
+  /* Two ink levels, as the typography spec sets them: 90% for primary text,
+     60% for secondary — never solid. The spec's values are black on a light
+     ground; this page is dark by default, so here they are the same two
+     opacities of white (60% is ~7:1 on #131313). The light theme below uses
+     the spec's black. `subtle` folds into `muted`: the spec has two levels. */
+  --cn-text: rgba(255, 255, 255, 0.9);
+  --cn-text-muted: rgba(255, 255, 255, 0.6);
+  --cn-text-subtle: rgba(255, 255, 255, 0.6);
 
   --cn-accent: #d9663b;
   --cn-accent-weak: #2a140b;
@@ -31,7 +54,7 @@
      them here so it wears the rust palette. */
   --cn-landing-accent: #d9663b;
   --cn-landing-accent-weak: #2a140b;
-  --cn-landing-text: #ffffff;
+  --cn-landing-text: rgba(255, 255, 255, 0.9);
 
   --cn-bullish: #31dd6a;
   --cn-bullish-weak: rgba(49, 221, 106, 0.12);
@@ -55,9 +78,8 @@
      enough and it stops reading as a state change at all. */
   --lp-primary-hover: #ec7647;
   --lp-on-primary: #150a05;
-  /* Heading / emphasis ink. White on the dark page; flipped to near-black in the
-     light theme so headings never vanish on a light ground. */
-  --lp-heading: #fff;
+  /* Heading / emphasis ink: the primary 90% ink, flipped with the theme. */
+  --lp-heading: rgba(255, 255, 255, 0.9);
   --lp-gain: #31dd6a;
   --lp-gain-text: #4fe483;
   --lp-loss: #ff5c5c;
@@ -81,15 +103,27 @@
   --lp-r-card: 16px;
   --lp-r-pill: 999px;
 
-  /* Type scale. Fluid with the viewport so a larger monitor gets larger type,
-     not just more whitespace; the ceilings lift again on the wide breakpoints
-     below. Reading measures (`.lead`, paragraphs) keep their own max-widths, so
-     only headings and layout grow — lines never stretch past ~70 characters. */
-  --lp-display-1: clamp(1.875rem, 1.35rem + 1.6vw, 2.75rem);
-  --lp-display-2: clamp(1.375rem, 1.15rem + 0.9vw, 1.875rem);
-  --lp-display-3: clamp(1rem, 0.95rem + 0.3vw, 1.1875rem);
-  --lp-lead: clamp(0.875rem, 0.84rem + 0.16vw, 1rem);
-  --lp-body: clamp(0.8125rem, 0.8rem + 0.1vw, 0.875rem);
+  /* Typography (the Claude-style spec). Serif for headings and the hero
+     subtitle only; Inter for everything else. Headings sit at weight 500 with
+     slight negative tracking, never bold.
+
+     The heading sizes reach the spec's desktop values — H1 60/60, large H2
+     50/60, H2 40/48, H3 36/43.2 — from about 1300px wide and scale down
+     below that, so a phone never gets a 60px headline wider than itself.
+     Text sizes are the spec's own, fixed: 15px body, 14px secondary, 12px
+     eyebrow. Written in rem so a reader's browser font size still applies. */
+  --lp-font-serif: 'Source Serif 4', Georgia, serif;
+  --lp-font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  --lp-display-1: clamp(2.25rem, 1rem + 3.4vw, 3.75rem); /* H1, hero */
+  --lp-display-lg: clamp(2rem, 1.1rem + 2.6vw, 3.125rem); /* H2 large, page intro */
+  --lp-display-2: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem); /* H2, section */
+  --lp-display-3: clamp(1.625rem, 1.2rem + 1.2vw, 2.25rem); /* H3 */
+  --lp-card-title: 1.375rem; /* 22px / 28px */
+  --lp-lead: 0.9375rem; /* 15px — subtitles */
+  --lp-body: 0.9375rem; /* 15px / 21px — body and lists */
+  --lp-small: 0.875rem; /* 14px / 20px — labels, secondary text, small buttons */
+  --lp-eyebrow: 0.75rem; /* 12px / 17px */
 
   /* Fill the screen on wide monitors without the column of dead glass either
      side — but the type and spacing stay measured, so a bigger display reads as
@@ -106,21 +140,22 @@
   min-height: 100vh;
   min-height: 100dvh;
   overflow-x: clip;
-  font-family: var(--cn-font-sans);
+  font-family: var(--lp-font-sans);
+  font-size: var(--lp-body);
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Large monitors: let the page fill more of the glass and the hero grow, in
-   steps. Only the cap, gutters, section rhythm and heading ceilings change —
-   the grids and reading measures inherit the wider room as more columns and
-   bigger cards, not longer lines. */
+/* Large monitors: let the page fill more of the glass, in steps. Only the
+   cap, gutters and section rhythm change — the headings are already at the
+   spec's ceiling, and the grids and reading measures inherit the wider room
+   as more columns and bigger cards, not longer lines. */
 @media (min-width: 100rem) {
   .landing {
     --lp-max: 90rem;
     --lp-gutter: clamp(2rem, 4vw, 3.5rem);
     --lp-section-y: clamp(3rem, 5vw, 4.5rem);
-    --lp-display-1: clamp(2.25rem, 1rem + 2vw, 3rem);
-    --lp-display-2: clamp(1.625rem, 1rem + 1.1vw, 2rem);
   }
 }
 
@@ -153,16 +188,17 @@
   --cn-field-bg: #ffffff;
   --cn-field-border: #d2ccbb;
 
-  --cn-text: #2a2620;
-  --cn-text-muted: #5f594c; /* 6.3:1 on #f7f4ed */
-  --cn-text-subtle: #6f695a; /* 5.1:1 */
+  /* The spec's inks: 90% and 60% black (60% is ~5.5:1 on #f7f4ed). */
+  --cn-text: rgba(0, 0, 0, 0.9);
+  --cn-text-muted: rgba(0, 0, 0, 0.6);
+  --cn-text-subtle: rgba(0, 0, 0, 0.6);
 
   --cn-accent: #b0401d;
   --cn-accent-weak: #f6e3d9;
 
   --cn-landing-accent: #b0401d;
   --cn-landing-accent-weak: #f6e3d9;
-  --cn-landing-text: #2a2620;
+  --cn-landing-text: rgba(0, 0, 0, 0.9);
 
   --cn-bullish: #14a44a;
   --cn-bullish-weak: rgba(20, 164, 74, 0.14);
@@ -175,7 +211,7 @@
   --lp-primary: #b0401d;
   --lp-primary-hover: #983619;
   --lp-on-primary: #ffffff;
-  --lp-heading: #1c180f;
+  --lp-heading: rgba(0, 0, 0, 0.9);
   --lp-gain: #14a44a;
   --lp-gain-text: #157a38;
   --lp-loss: #d33a2f;
@@ -204,14 +240,18 @@
   color-scheme: dark;
 }
 
-.hero-title,
-.h2,
-.desk-title,
-.card-title,
-.plain-title,
-.cta-title,
-.footer-brand {
+/* Serif headings: weight 500, slight negative tracking, centred where they
+   head a section. Sans titles (cards, desk, footer brand) take no tracking. */
+.hero-title {
   letter-spacing: -0.02em;
+}
+
+.h2 {
+  letter-spacing: -0.015em;
+}
+
+.cta-title {
+  letter-spacing: -0.01em;
 }
 
 .shell {
@@ -224,26 +264,40 @@
 /* -- shared bits ---------------------------------------------------------- */
 .eyebrow {
   margin: 0 0 0.75rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-family: var(--lp-font-sans);
+  font-size: var(--lp-eyebrow);
+  font-weight: 400;
+  line-height: 17px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--lp-primary);
+  color: var(--cn-text-muted);
 }
 
+/* H2: serif 40/48. Line height as a ratio (48/40) so it tracks the fluid size. */
 .h2 {
   margin: 0;
+  font-family: var(--lp-font-serif);
   font-size: var(--lp-display-2);
-  font-weight: 800;
-  line-height: 1.08;
+  font-weight: 500;
+  line-height: 1.2;
   color: var(--lp-heading);
 }
 
+/* A standalone page's own title (Features, Coverage, …) is its <h1>, styled
+   as the spec's large H2: 50/60. */
+.page-intro .h2 {
+  font-size: var(--lp-display-lg);
+  line-height: 1.2;
+}
+
+/* Subtitle: sans 15/20, secondary ink. */
 .lead {
   margin: 1rem 0 0;
   max-width: 46rem;
+  font-family: var(--lp-font-sans);
   font-size: var(--lp-lead);
-  line-height: 1.6;
+  font-weight: 400;
+  line-height: 20px;
   color: var(--cn-text-muted);
 }
 
@@ -256,8 +310,12 @@
   height: 2.375rem;
   padding: 0 1.125rem;
   border-radius: var(--lp-r-pill);
-  font-size: 0.8125rem;
-  font-weight: 600;
+  /* Small button label: 14/20. Inter is a variable font, so the spec's
+     variable-font weight (435) applies rather than 500. */
+  font-family: var(--lp-font-sans);
+  font-size: var(--lp-small);
+  font-weight: 435;
+  line-height: 20px;
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
@@ -308,10 +366,12 @@
   }
 }
 
+/* Full-size button label: 15/22. */
 .btn-lg {
   height: 2.75rem;
   padding: 0 1.5rem;
-  font-size: 0.875rem;
+  font-size: var(--lp-body);
+  line-height: 22px;
 }
 
 /* -- header / navbar ------------------------------------------------------ */
@@ -336,7 +396,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.625rem;
-  font-weight: 800;
+  font-weight: 600;
   font-size: 1.0625rem;
   color: var(--lp-heading);
 }
@@ -367,8 +427,9 @@
 .nav-link {
   padding: 0.5rem 0.875rem;
   border-radius: var(--lp-r-pill);
-  font-size: 0.875rem;
+  font-size: var(--lp-small);
   font-weight: 500;
+  line-height: 20px;
   color: var(--cn-text-muted);
   text-decoration: none;
   transition:
@@ -388,7 +449,6 @@
 .nav-link.active {
   color: var(--lp-primary);
   background: var(--cn-accent-weak);
-  font-weight: 600;
 }
 
 .nav-link:focus-visible {
@@ -544,8 +604,9 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.875rem 0.25rem;
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: var(--lp-body);
+  font-weight: 500;
+  line-height: 21px;
   color: var(--cn-text);
   border-bottom: 1px solid var(--cn-border);
 }
@@ -617,9 +678,10 @@
     linear-gradient(var(--cn-surface), var(--cn-surface)), var(--lp-accent-gradient);
   background-origin: border-box;
   background-clip: padding-box, border-box;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-size: var(--lp-eyebrow);
+  font-weight: 400;
+  line-height: 17px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--cn-text-muted);
 }
@@ -635,32 +697,38 @@
    automated contrast checks (and the page's zero-violation budget). */
 .badge-hi {
   color: var(--lp-primary);
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .hero-label {
   margin: 1rem 0 0.625rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-size: var(--lp-eyebrow);
+  font-weight: 400;
+  line-height: 17px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--lp-primary);
+  color: var(--cn-text-muted);
 }
 
+/* H1: serif 60/60. */
 .hero-title {
   margin: 0;
   max-width: 18ch;
+  font-family: var(--lp-font-serif);
   font-size: var(--lp-display-1);
-  font-weight: 800;
-  line-height: 1.06;
+  font-weight: 500;
+  line-height: 1;
   color: var(--lp-heading);
 }
 
+/* Hero subtitle: serif 15/21, secondary ink. */
 .hero-lead {
   margin: 1rem 0 0;
   max-width: 40rem;
+  font-family: var(--lp-font-serif);
   font-size: var(--lp-lead);
-  line-height: 1.55;
+  font-weight: 400;
+  line-height: 21px;
   color: var(--cn-text-muted);
 }
 
@@ -674,9 +742,9 @@
 .hero-fine {
   margin: 1rem 0 0;
   max-width: 34rem;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  color: var(--cn-text-subtle);
+  font-size: var(--lp-small);
+  line-height: 20px;
+  color: var(--cn-text-muted);
 }
 
 .stats {
@@ -686,16 +754,19 @@
   margin-top: 1.75rem;
 }
 
+/* Stat figures take the card-title style: sans 22/28 at Inter's 580. */
 .stat-value {
-  font-size: clamp(1.375rem, 1.15rem + 0.4vw, 1.75rem);
-  font-weight: 800;
+  font-size: var(--lp-card-title);
+  font-weight: 580;
+  line-height: 28px;
   color: var(--lp-heading);
   font-variant-numeric: tabular-nums;
 }
 
 .stat-caption {
   margin-top: 0.25rem;
-  font-size: 0.8125rem;
+  font-size: var(--lp-small);
+  line-height: 20px;
   color: var(--cn-text-muted);
 }
 
@@ -717,17 +788,19 @@
 }
 
 .desk-label {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-size: var(--lp-eyebrow);
+  font-weight: 400;
+  line-height: 17px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--lp-primary);
+  color: var(--cn-text-muted);
 }
 
 .desk-title {
   margin: 0.25rem 0 0;
-  font-size: 1.125rem;
-  font-weight: 700;
+  font-size: var(--lp-card-title);
+  font-weight: 580;
+  line-height: 28px;
   color: var(--lp-heading);
 }
 
@@ -739,8 +812,9 @@
   border-radius: var(--lp-r-pill);
   background: var(--cn-bullish-weak);
   color: var(--lp-gain-text);
-  font-size: 0.6875rem;
-  font-weight: 600;
+  font-size: var(--lp-eyebrow);
+  font-weight: 500;
+  line-height: 17px;
   white-space: nowrap;
 }
 
@@ -760,7 +834,8 @@
   border: 1px solid var(--cn-border);
   border-radius: 12px;
   background: var(--cn-bg);
-  font-size: 0.8125rem;
+  font-size: var(--lp-small);
+  line-height: 20px;
   color: var(--cn-text-muted);
 }
 
@@ -783,9 +858,37 @@
   padding-block: clamp(3.5rem, 6vw, 6rem);
 }
 
+/* A standalone page nests its later sections inside the intro, so the first
+   one would otherwise sit flush against the intro's content (its border
+   touching the last timeline step on How it works). Give it the same rhythm
+   as any other section break. */
+.page-intro > .shell + .section {
+  margin-top: var(--lp-section-y);
+}
+
+/* Sections a link can jump to (the Features groups, from the Home desk
+   cards): land below the sticky header, like the hero and sections do. */
+.anchor {
+  scroll-margin-top: 5.25rem;
+}
+
+/* A callout placed under other content in the same section. */
+.callout-spaced {
+  margin-top: var(--lp-grid-gap);
+}
+
+/* Section headings are centred (the spec's rule), with their eyebrow and
+   subtitle centred under them as one block. The content below stays
+   left-aligned. */
 .section-head {
   max-width: 48rem;
+  margin-inline: auto;
   margin-bottom: clamp(1.25rem, 2.5vw, 1.875rem);
+  text-align: center;
+}
+
+.section-head .lead {
+  margin-inline: auto;
 }
 
 /* -- feature grid (6 cards) ---------------------------------------------- */
@@ -848,17 +951,20 @@
   height: 1.25rem;
 }
 
+/* Card title: sans 22/28 at 580 (the spec's variable-font weight). */
 .card-title {
   margin: 0;
-  font-size: clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem);
-  font-weight: 700;
+  font-family: var(--lp-font-sans);
+  font-size: var(--lp-card-title);
+  font-weight: 580;
+  line-height: 28px;
   color: var(--lp-heading);
 }
 
 .card-body {
   margin: 0.5rem 0 0;
   font-size: var(--lp-body);
-  line-height: 1.55;
+  line-height: 21px;
   color: var(--cn-text-muted);
 }
 
@@ -905,20 +1011,22 @@
   background: var(--cn-accent-weak);
   color: var(--lp-primary);
   font-size: 0.8125rem;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .row-label {
-  font-size: var(--lp-body);
-  font-weight: 600;
+  font-size: var(--lp-small);
+  font-weight: 500;
+  line-height: 20px;
   color: var(--lp-heading);
 }
 
 /* -- scope cards (no icon) ----------------------------------------------- */
 .plain-title {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: var(--lp-card-title);
+  font-weight: 580;
+  line-height: 28px;
   color: var(--lp-heading);
 }
 
@@ -934,7 +1042,7 @@
   background: var(--cn-accent-weak);
   color: var(--lp-primary);
   font-size: 1.0625rem;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 /* -- final CTA banner ----------------------------------------------------- */
@@ -956,30 +1064,36 @@
   align-items: center;
   gap: 0.5rem;
   margin: 0 0 0.625rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-size: var(--lp-eyebrow);
+  font-weight: 400;
+  line-height: 17px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--lp-primary);
+  color: var(--cn-text-muted);
 }
 
 .cta-eyebrow svg {
   width: 0.9375rem;
   height: 0.9375rem;
+  /* The icon keeps the accent now that the eyebrow text is muted. */
+  color: var(--lp-primary);
 }
 
+/* H3: serif 36/43.2. Left-aligned: it shares a row with the CTA buttons. */
 .cta-title {
   margin: 0;
+  font-family: var(--lp-font-serif);
   font-size: var(--lp-display-3);
-  font-weight: 800;
+  font-weight: 500;
+  line-height: 1.2;
   color: var(--lp-heading);
 }
 
 .cta-body {
   margin: 0.5rem 0 0;
   max-width: 34rem;
-  font-size: 0.9375rem;
-  line-height: 1.55;
+  font-size: var(--lp-body);
+  line-height: 21px;
   color: var(--cn-text-muted);
 }
 
@@ -1002,7 +1116,7 @@
 .footer-brand {
   text-align: center;
   font-size: clamp(1.0625rem, 1rem + 0.4vw, 1.25rem);
-  font-weight: 800;
+  font-weight: 600;
   color: var(--lp-footer-heading);
 }
 
@@ -1025,15 +1139,17 @@
 
 .footer-col-title {
   margin: 0 0 0.375rem;
-  font-size: 0.9375rem;
-  font-weight: 700;
+  font-size: var(--lp-small);
+  font-weight: 500;
+  line-height: 20px;
   color: var(--lp-footer-heading);
 }
 
 .footer-col a {
   display: block;
   padding: 0.1875rem 0;
-  font-size: 0.875rem;
+  font-size: var(--lp-small);
+  line-height: 20px;
   color: var(--lp-footer-link);
 }
 
@@ -1047,7 +1163,7 @@
    nav's current-page state without a browser underline. */
 .footer-col a.active {
   color: var(--lp-footer-heading);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .footer-about {
@@ -1064,66 +1180,12 @@
   }
 }
 
-.footer-lang {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--lp-footer-heading);
-}
-
-.footer-lang-caret {
-  font-size: 0.75rem;
-  color: var(--lp-footer-sub);
-}
-
-.footer-rule {
-  align-self: stretch;
-  height: 1px;
-  margin: 0.875rem 0;
-  background: var(--lp-footer-border);
-}
-
 .footer-about p {
   margin: 0 0 0.625rem;
   max-width: 34rem;
-  font-size: 0.875rem;
-  line-height: 1.55;
+  font-size: var(--lp-small);
+  line-height: 20px;
   color: var(--lp-footer-sub);
-}
-
-.footer-social {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.footer-social a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  border: 1px solid var(--lp-footer-border);
-  color: var(--lp-footer-text);
-  transition:
-    color var(--dur-xquick) var(--ease-standard),
-    border-color var(--dur-xquick) var(--ease-standard);
-}
-
-@media (hover: hover) {
-  .footer-social a:hover {
-    color: var(--lp-footer-heading);
-    border-color: var(--lp-footer-heading);
-  }
-}
-
-.footer-social svg {
-  width: 1rem;
-  height: 1rem;
 }
 
 .footer-bottom {
@@ -1136,7 +1198,8 @@
   padding: 0.875rem var(--lp-gutter);
   border-top: 1px solid var(--lp-footer-border);
   background: var(--lp-footer-bg2);
-  font-size: 0.875rem;
+  font-size: var(--lp-small);
+  line-height: 20px;
   color: var(--lp-footer-text);
 }
 
@@ -1164,7 +1227,7 @@
   border-radius: var(--lp-r-pill);
   background: rgba(0, 0, 0, 0.06);
   color: var(--lp-footer-heading);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .footer-badge svg {
@@ -1174,6 +1237,7 @@
 
 .footer-bottom strong {
   color: var(--lp-footer-heading);
+  font-weight: 500;
 }
 
 /* ===========================================================================
@@ -1211,15 +1275,16 @@
 
 .deep-head h3 {
   margin: 0;
-  font-size: clamp(1.0625rem, 1rem + 0.2vw, 1.25rem);
-  font-weight: 700;
+  font-size: var(--lp-card-title);
+  font-weight: 580;
+  line-height: 28px;
   color: var(--lp-heading);
 }
 
 .deep-body {
   margin: 0;
   font-size: var(--lp-body);
-  line-height: 1.6;
+  line-height: 21px;
   color: var(--cn-text-muted);
 }
 
@@ -1236,7 +1301,7 @@
   align-items: flex-start;
   gap: 0.625rem;
   font-size: var(--lp-body);
-  line-height: 1.5;
+  line-height: 21px;
   color: var(--cn-text);
 }
 
@@ -1277,9 +1342,10 @@
   height: 1.5rem;
   padding: 0 0.625rem;
   border-radius: var(--lp-r-pill);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-size: var(--lp-eyebrow);
+  font-weight: 500;
+  line-height: 17px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   border: 1px solid transparent;
 }
@@ -1311,7 +1377,7 @@
 .legend-meaning {
   margin: 0;
   font-size: var(--lp-body);
-  line-height: 1.5;
+  line-height: 21px;
   color: var(--cn-text-muted);
 }
 
@@ -1323,10 +1389,13 @@
   background: var(--cn-surface);
 }
 
+/* Table cells use the 14/20 label and secondary styles, so a wide matrix
+   keeps its current width. */
 .spec-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--lp-body);
+  font-size: var(--lp-small);
+  line-height: 20px;
 }
 
 .spec-table th,
@@ -1338,11 +1407,12 @@
 }
 
 .spec-table thead th {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-size: var(--lp-eyebrow);
+  font-weight: 400;
+  line-height: 17px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--cn-text-subtle);
+  color: var(--cn-text-muted);
   background: var(--cn-surface-raised);
 }
 
@@ -1351,7 +1421,7 @@
 }
 
 .spec-table tbody th {
-  font-weight: 700;
+  font-weight: 500;
   color: var(--lp-heading);
 }
 
@@ -1388,15 +1458,17 @@
   align-items: center;
   gap: 0.5rem;
   margin: 0 0 1rem;
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: var(--lp-card-title);
+  font-weight: 580;
+  line-height: 28px;
   color: var(--lp-heading);
 }
 
 .compare-title .tag {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-size: var(--lp-eyebrow);
+  font-weight: 500;
+  line-height: 17px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   padding: 0.125rem 0.5rem;
   border-radius: var(--lp-r-pill);
@@ -1425,7 +1497,7 @@
   align-items: flex-start;
   gap: 0.625rem;
   font-size: var(--lp-body);
-  line-height: 1.5;
+  line-height: 21px;
 }
 
 .compare-list svg {
@@ -1488,15 +1560,16 @@
 
 .timeline-body h3 {
   margin: 0.25rem 0 0;
-  font-size: clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem);
-  font-weight: 700;
+  font-size: var(--lp-card-title);
+  font-weight: 580;
+  line-height: 28px;
   color: var(--lp-heading);
 }
 
 .timeline-body p {
   margin: 0.375rem 0 0;
   font-size: var(--lp-body);
-  line-height: 1.55;
+  line-height: 21px;
   color: var(--cn-text-muted);
 }
 
@@ -1521,8 +1594,9 @@
 
 .check-col h3 {
   margin: 0 0 1rem;
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: var(--lp-card-title);
+  font-weight: 580;
+  line-height: 28px;
   color: var(--lp-heading);
 }
 
@@ -1539,7 +1613,7 @@
   align-items: flex-start;
   gap: 0.625rem;
   font-size: var(--lp-body);
-  line-height: 1.5;
+  line-height: 21px;
   color: var(--cn-text);
 }
 
@@ -1584,8 +1658,9 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 1.125rem 1.25rem;
-  font-size: 0.9375rem;
-  font-weight: 600;
+  font-size: var(--lp-body);
+  font-weight: 500;
+  line-height: 21px;
   color: var(--lp-heading);
   cursor: pointer;
   list-style: none;
@@ -1619,7 +1694,7 @@
   margin: 0;
   padding: 0 1.25rem 1.25rem;
   font-size: var(--lp-body);
-  line-height: 1.6;
+  line-height: 21px;
   color: var(--cn-text-muted);
 }
 
@@ -1652,26 +1727,28 @@
   height: 1.25rem;
 }
 
+/* The callout sits beside its icon like a card, so it takes the card title. */
 .callout h3 {
   margin: 0;
-  font-size: var(--lp-display-3);
-  font-weight: 800;
+  font-size: var(--lp-card-title);
+  font-weight: 580;
+  line-height: 28px;
   color: var(--lp-heading);
 }
 
 .callout p {
   margin: 0.5rem 0 0;
   max-width: 46rem;
-  font-size: 0.9375rem;
-  line-height: 1.6;
+  font-size: var(--lp-body);
+  line-height: 21px;
   color: var(--cn-text-muted);
 }
 
 .disclaimer {
   margin: 1.25rem 0 0;
-  font-size: 0.8125rem;
-  line-height: 1.6;
-  color: var(--cn-text-subtle);
+  font-size: var(--lp-small);
+  line-height: 20px;
+  color: var(--cn-text-muted);
 }
 
 /* -- home highlight teasers (linkable cards) ----------------------------- */
@@ -1686,8 +1763,9 @@
   align-items: center;
   gap: 0.375rem;
   margin-top: 0.875rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: var(--lp-small);
+  font-weight: 500;
+  line-height: 20px;
   color: var(--lp-primary);
 }
 

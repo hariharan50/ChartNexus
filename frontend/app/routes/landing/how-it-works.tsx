@@ -9,8 +9,8 @@ export const meta: Route.MetaFunction = () => [
   {
     name: 'description',
     content:
-      'From stranger to reading the chain in three steps: create a free account, read the ' +
-      'option-chain desk, and connect a broker when ready.'
+      'From stranger to reading the chain in four steps: create a free account, read the desk, ' +
+      'connect Zerodha Kite or FYERS when ready, and set your Trade Buddy alerts.'
   }
 ];
 
@@ -20,10 +20,10 @@ export default function HowItWorks() {
       <div className={s.shell}>
         <div className={s.sectionHead}>
           <p className={s.eyebrow}>How it works</p>
-          <h1 className={s.h2}>From stranger to reading the chain in three steps.</h1>
+          <h1 className={s.h2}>From stranger to reading the chain in four steps.</h1>
           <p className={s.lead}>
-            No setup, no card, and no broker connection to get started — mock data carries you all
-            the way through, and a live feed is an optional last step.
+            No setup, no card, and no broker connection to get started — simulated data carries you
+            all the way through, and a live feed and alerts are optional extras.
           </p>
         </div>
 

@@ -10,7 +10,7 @@ import { requestIdContext } from '../../middleware/context';
 import { useDrawer } from './hooks/use-drawer';
 import { useLandingTheme } from './hooks/use-landing-theme';
 import { Icon, IconClose, IconLock } from './components/icons';
-import { FOOTER_COLS, NAV, SOCIAL } from './content';
+import { FOOTER_COLS, NAV } from './content';
 import s from './route.module.css';
 import type { Route } from './+types/layout';
 
@@ -226,29 +226,17 @@ function Footer() {
           ))}
 
           <div className={s.footerAbout}>
-            <span className={s.footerLang}>
-              🌐 English
-              <span className={s.footerLangCaret} aria-hidden="true">
-                ▾
-              </span>
-            </span>
-            <div className={s.footerRule} />
             <p>
-              ChartNexus is a read-only NSE options analytics terminal for Indian retail traders —
-              option chain, PCR, max pain, OI build-up, gamma and vega exposure and the ATM straddle
-              for NIFTY, BANKNIFTY and SENSEX, each figure stamped live, cached or simulated.
+              ChartNexus is a read-only options and futures analytics terminal for Indian traders —
+              the option chain, open interest, PCR, max pain, greeks and volatility, the futures
+              board and institutional flows, for every F&amp;O index and stock, each figure stamped
+              live, cached or simulated.
             </p>
             <p>
-              It never places an order or holds funds. The goal is to read the chain with
-              confidence: know what the number is, and know where it came from.
+              Bring your own Zerodha Kite or FYERS connection. It never places an order or holds
+              funds, and it never tells you what to trade: know what the number is, and know where
+              it came from.
             </p>
-            <div className={s.footerSocial}>
-              {SOCIAL.map((item) => (
-                <a key={item.label} href="/" aria-label={item.label}>
-                  <Icon name={item.glyph} />
-                </a>
-              ))}
-            </div>
           </div>
         </div>
       </div>

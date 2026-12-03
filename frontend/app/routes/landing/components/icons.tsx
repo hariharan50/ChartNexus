@@ -2,7 +2,7 @@
  * Inline line-icons for the landing page.
  *
  * Local to the marketing route rather than pulled from `$shared/ui/icons`: the
- * set here (feature tiles, social row) does not overlap the app's icon needs,
+ * set here (feature and desk tiles) does not overlap the app's icon needs,
  * and inlining keeps the page self-contained with no new shared surface. All
  * are 24×24 stroke icons that inherit `currentColor`.
  */
@@ -23,10 +23,9 @@ export type GlyphName =
   | 'refresh'
   | 'ban'
   | 'wallet'
-  | 'facebook'
-  | 'instagram'
-  | 'music'
-  | 'phone';
+  | 'trend'
+  | 'bell'
+  | 'spark';
 
 function Svg({ children }: { children: React.ReactNode }) {
   return (
@@ -136,23 +135,26 @@ const GLYPHS: Record<GlyphName, React.ReactNode> = {
       <path d="M16.5 11h.01" />
     </>
   ),
-  facebook: <path d="M14 8h2V5h-2a3 3 0 0 0-3 3v2H9v3h2v6h3v-6h2.2l.4-3H14V8.4c0-.3.2-.4.6-.4Z" />,
-  instagram: (
+  // Futures: a rising line with its arrowhead.
+  trend: (
     <>
-      <rect x="4" y="4" width="16" height="16" rx="4.5" />
-      <circle cx="12" cy="12" r="3.4" />
-      <circle cx="16.4" cy="7.6" r="0.6" fill="currentColor" />
+      <path d="m3 17 6-6 4 4 8-8" />
+      <path d="M15 7h6v6" />
     </>
   ),
-  music: (
+  // Alerts: a bell.
+  bell: (
     <>
-      <path d="M9 18V6l9-2v10" />
-      <circle cx="6.5" cy="18" r="2.5" />
-      <circle cx="15.5" cy="16" r="2.5" />
+      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z" />
+      <path d="M10 20.5a2.2 2.2 0 0 0 4 0" />
     </>
   ),
-  phone: (
-    <path d="M6 3h3l1.5 4-2 1.5a12 12 0 0 0 5 5l1.5-2 4 1.5V21a2 2 0 0 1-2.2 2A16 16 0 0 1 4 6.2 2 2 0 0 1 6 4Z" />
+  // AI: a four-point spark with a small companion.
+  spark: (
+    <>
+      <path d="M11 3.5 12.8 9 18.5 11l-5.7 2L11 18.5 9.2 13 3.5 11l5.7-2L11 3.5Z" />
+      <path d="M18.5 16.5v4M16.5 18.5h4" />
+    </>
   )
 };
 

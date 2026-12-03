@@ -1,6 +1,6 @@
 import { cx } from '$shared/ui/cx';
 import { Icon, IconCheck, IconLock } from './components/icons';
-import { FEATURES, MODULE_DETAILS } from './content';
+import { FEATURES, MODULE_DETAILS, MODULE_GROUPS } from './content';
 import s from './route.module.css';
 import type { Route } from './+types/features';
 
@@ -9,8 +9,8 @@ export const meta: Route.MetaFunction = () => [
   {
     name: 'description',
     content:
-      'Option chain, PCR & max pain, OI build-up, gamma and vega exposure, the ATM straddle, and ' +
-      'provenance on every number.'
+      'Options Lab, volatility and straddles, Future Lab with FII/DII flows, Trade Buddy level ' +
+      'alerts and the AI Console — every module, and provenance on every number.'
   }
 ];
 
@@ -22,9 +22,9 @@ export default function Features() {
           <p className={s.eyebrow}>What you get</p>
           <h1 className={s.h2}>Everything the chain says, already worked out.</h1>
           <p className={s.lead}>
-            ChartNexus is built for reading NSE options — chain structure, positioning, and the
-            greeks that move the premium — not for placing orders. Every module runs on mock data by
-            default and labels its own provenance.
+            ChartNexus is built for reading the market — chain structure, positioning, volatility
+            and the futures board — not for placing orders. Every module runs on simulated data
+            until you connect a broker, and labels its own provenance.
           </p>
         </div>
 
@@ -41,44 +41,44 @@ export default function Features() {
         </div>
       </div>
 
-      {/* Deep-dive: each live module, one paragraph plus the concrete things it
-          draws on screen. */}
-      <div className={s.section}>
-        <div className={s.shell}>
-          <div className={s.sectionHead}>
-            <p className={s.eyebrow}>Module by module</p>
-            <h2 className={s.h2}>What each tool actually puts on screen.</h2>
-            <p className={s.lead}>
-              No mystery numbers. Every module below is live today on mock data, and each figure
-              carries its own provenance stamp.
-            </p>
-          </div>
+      {/* Deep-dive, desk by desk: one paragraph per module plus the concrete
+          things it draws on screen. Each group's id is the anchor the Home
+          page's "four desks" cards link to. */}
+      {MODULE_GROUPS.map((group) => (
+        <div key={group.id} id={group.id} className={cx(s.section, s.anchor)}>
+          <div className={s.shell}>
+            <div className={s.sectionHead}>
+              <p className={s.eyebrow}>{group.eyebrow}</p>
+              <h2 className={s.h2}>{group.title}</h2>
+              <p className={s.lead}>{group.lead}</p>
+            </div>
 
-          <div className={s.deepGrid}>
-            {MODULE_DETAILS.map((mod) => (
-              <article key={mod.title} className={s.deepRow}>
-                <div>
-                  <div className={s.deepHead}>
-                    <span className={s.tile}>
-                      <Icon name={mod.glyph} />
-                    </span>
-                    <h3>{mod.title}</h3>
+            <div className={s.deepGrid}>
+              {MODULE_DETAILS.filter((mod) => mod.group === group.id).map((mod) => (
+                <article key={mod.title} className={s.deepRow}>
+                  <div>
+                    <div className={s.deepHead}>
+                      <span className={s.tile}>
+                        <Icon name={mod.glyph} />
+                      </span>
+                      <h3>{mod.title}</h3>
+                    </div>
+                    <p className={s.deepBody}>{mod.body}</p>
                   </div>
-                  <p className={s.deepBody}>{mod.body}</p>
-                </div>
-                <ul className={s.deepPoints}>
-                  {mod.points.map((point) => (
-                    <li key={point}>
-                      <IconCheck />
-                      {point}
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            ))}
+                  <ul className={s.deepPoints}>
+                    {mod.points.map((point) => (
+                      <li key={point}>
+                        <IconCheck />
+                        {point}
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
+      ))}
 
       {/* Provenance callout — the promise that ties every module together. */}
       <div className={s.section}>

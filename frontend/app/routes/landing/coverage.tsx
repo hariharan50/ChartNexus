@@ -9,8 +9,8 @@ export const meta: Route.MetaFunction = () => [
   {
     name: 'description',
     content:
-      'The ChartNexus tools that are live today: option chain, open interest, PCR, max pain, ' +
-      'gamma exposure, vega analysis and the ATM straddle.'
+      'The ChartNexus tools that are live today across options, volatility, futures and flows, ' +
+      'the instruments they cover, and what is still coming.'
   }
 ];
 
@@ -22,9 +22,9 @@ export default function Coverage() {
           <p className={s.eyebrow}>What you can read today</p>
           <h1 className={s.h2}>The tools that are live, not a roadmap.</h1>
           <p className={s.lead}>
-            These modules work right now, on mock data, before you connect anything. The rest of the
-            Options Lab and Future Lab are honestly labelled “coming soon” inside the app rather
-            than promised here.
+            These modules work right now — on simulated data before you connect anything, on your
+            own broker feed after. The few tools still in progress are labelled “coming soon” inside
+            the app rather than promised here.
           </p>
         </div>
 
@@ -38,15 +38,17 @@ export default function Coverage() {
         </div>
       </div>
 
-      {/* Instrument matrix — the three indices, their lot sizes and expiry. */}
+      {/* Instrument matrix — the option indices and the stock universe. */}
       <div className={s.section}>
         <div className={s.shell}>
           <div className={s.sectionHead}>
             <p className={s.eyebrow}>Instruments</p>
-            <h2 className={s.h2}>Three indices, canonical lots.</h2>
+            <h2 className={s.h2}>Every F&amp;O index and stock.</h2>
             <p className={s.lead}>
-              ChartNexus reads NIFTY, BANKNIFTY and SENSEX options at the nearest expiry. Data is
-              mock by default; a Fyers provider can be enabled through backend configuration.
+              200+ contracts from the exchange catalog. The live chain works for all of them; the
+              intraday history behind the series charts is captured for every index. Lot sizes are
+              read from your broker each morning, so an exchange revision reaches the app on its
+              own.
             </p>
           </div>
 
@@ -54,10 +56,10 @@ export default function Coverage() {
             <table className={s.specTable}>
               <thead>
                 <tr>
-                  <th scope="col">Index</th>
+                  <th scope="col">Instrument</th>
                   <th scope="col">Lot size</th>
                   <th scope="col">Expiry</th>
-                  <th scope="col">Data source</th>
+                  <th scope="col">What you get</th>
                 </tr>
               </thead>
               <tbody>

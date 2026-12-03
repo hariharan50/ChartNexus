@@ -22,8 +22,9 @@ export default function Scope() {
           <p className={s.eyebrow}>Current scope</p>
           <h1 className={s.h2}>What you’re actually getting.</h1>
           <p className={s.lead}>
-            Read this before you sign up, not after. The current scope is Phase-1 analytics on mock
-            market data by default, with Fyers integration paths for configured environments.
+            Read this before you sign up, not after. Options and futures analytics for every F&amp;O
+            index and stock, on your own Zerodha Kite or FYERS feed — and on clearly labelled
+            simulated data until you connect one.
           </p>
         </div>
 
