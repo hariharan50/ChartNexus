@@ -47,37 +47,38 @@
   --cn-text-muted: rgba(255, 255, 255, 0.6);
   --cn-text-subtle: rgba(255, 255, 255, 0.6);
 
-  --cn-accent: #d9663b;
-  --cn-accent-weak: #2a140b;
+  --cn-accent: #ff4d00;
+  --cn-accent-weak: #2b1206;
 
   /* The reused ChainWidget reads a few `--cn-landing-*` tokens directly; re-pin
-     them here so it wears the rust palette. */
-  --cn-landing-accent: #d9663b;
-  --cn-landing-accent-weak: #2a140b;
+     them here so it wears the red-orange palette. */
+  --cn-landing-accent: #ff4d00;
+  --cn-landing-accent-weak: #2b1206;
   --cn-landing-text: rgba(255, 255, 255, 0.9);
 
   --cn-bullish: #31dd6a;
   --cn-bullish-weak: rgba(49, 221, 106, 0.12);
   --cn-bearish: #ff5c5c;
   --cn-bearish-weak: rgba(255, 92, 92, 0.12);
-  --cn-brand: #d9663b;
+  --cn-brand: #ff4d00;
 
   /* Landing-local design tokens (`--lp-*`), not part of the app contract.
 
-     Accent is a rust / burnt-terracotta (the reference swatch). This single
-     tone (#d9663b) is chosen to clear AA on every ground the page puts it on,
-     not just the page background: as accent text it is 5.2:1 on #131313, 4.9:1
-     on the #1a1a1a card surface, 4.9:1 on the #2a140b accent-weak chip and
-     4.6:1 on the #1f1f1f raised surface, and as a button fill under dark ink it
-     is 5.5:1. The swatch's own #cf5a30 cleared the page background and nothing
-     else — 4.27:1 on a card — which is what the contrast budget caught. The
-     deeper true-rust tones live in the decorative gradient and the CTA glow,
-     where they are never load-bearing for contrast. */
-  --lp-primary: #d9663b;
-  /* The same step lighter that the hover was before the accent moved — close
-     enough and it stops reading as a state change at all. */
-  --lp-primary-hover: #ec7647;
-  --lp-on-primary: #150a05;
+     Accent: red-orange #FF4D00, the brand swatch, used for every orange on the
+     page. Two roles, because text and fills have different contrast needs:
+
+     - `--lp-primary` is accent *text and icons*. On the dark page #FF4D00
+       itself clears AA everywhere it sits: 5.6:1 on #131313, 5.2:1 on the
+       #1a1a1a cards, 5.4:1 on the #2b1206 accent-weak chips.
+     - `--lp-primary-fill` is accent *surfaces* (primary button, logo mark),
+       always exactly #FF4D00, with dark ink on top (6.3:1) as in the swatch.
+
+     The light theme keeps the fill and deepens only the text role — #FF4D00
+     as small text on white is 3.3:1, below AA. */
+  --lp-primary: #ff4d00;
+  --lp-primary-fill: #ff4d00;
+  --lp-primary-fill-hover: #ff6a2b;
+  --lp-on-primary: #150700;
   /* Heading / emphasis ink: the primary 90% ink, flipped with the theme. */
   --lp-heading: rgba(255, 255, 255, 0.9);
   --lp-gain: #31dd6a;
@@ -85,9 +86,9 @@
   --lp-loss: #ff5c5c;
   --lp-loss-text: #ff7b7b;
   --lp-warn: #f5c451;
-  --lp-accent-gradient: linear-gradient(135deg, #bf4a2a 0%, #9c3c1c 55%, #6b2c18 100%);
+  --lp-accent-gradient: linear-gradient(135deg, #ff4d00 0%, #d63f00 55%, #a33000 100%);
 
-  --lp-shadow-cta: 0 6px 20px -8px rgba(191, 74, 42, 0.55);
+  --lp-shadow-cta: 0 6px 20px -8px rgba(255, 77, 0, 0.5);
   --lp-shadow-md: 0 10px 34px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(69, 69, 69, 0.15);
   --lp-shadow-nav: 0 8px 40px -18px rgba(0, 0, 0, 0.7);
 
@@ -175,50 +176,63 @@
 /* ---------------------------------------------------------------------------
    Light theme — landing only. Opt-in via `data-lp-theme="light"` on <html>
    (set by the toggle and by the pre-paint bootstrap in root.tsx). It re-pins the
-   same token set to a warm-light palette; because every rule reads tokens (and
+   same token set to a white palette; because every rule reads tokens (and
    headings read --lp-heading), the whole page and the reused ChainWidget flip
    with no per-component edits. Independent of the app-wide `data-theme`.
+
+   White page, neutral greys for cards and borders — no warm sand. Cards sit a
+   step off white (#fafafa) so they still read as cards without the old tint.
    --------------------------------------------------------------------------- */
 :global(html[data-lp-theme='light']) .landing {
-  --cn-bg: #f7f4ed;
-  --cn-surface: #ffffff;
-  --cn-surface-raised: #f2eee5;
-  --cn-border: #e5e0d4;
-  --cn-border-strong: #d2ccbb;
+  --cn-bg: #ffffff;
+  --cn-surface: #fafafa;
+  --cn-surface-raised: #f3f3f3;
+  --cn-border: #e6e6e6;
+  --cn-border-strong: #d4d4d4;
   --cn-field-bg: #ffffff;
-  --cn-field-border: #d2ccbb;
+  --cn-field-border: #d4d4d4;
 
-  /* The spec's inks: 90% and 60% black (60% is ~5.5:1 on #f7f4ed). */
+  /* The spec's inks: 90% and 60% black (60% is ~5.7:1 on white). */
   --cn-text: rgba(0, 0, 0, 0.9);
   --cn-text-muted: rgba(0, 0, 0, 0.6);
   --cn-text-subtle: rgba(0, 0, 0, 0.6);
 
-  --cn-accent: #b0401d;
-  --cn-accent-weak: #f6e3d9;
+  /* Text-role accent: the red-orange deepened for small text on white (see
+     `--lp-primary` below). The chain widget prints its active tab in it. */
+  --cn-accent: #b83700;
+  --cn-accent-weak: #ffe8dd;
 
-  --cn-landing-accent: #b0401d;
-  --cn-landing-accent-weak: #f6e3d9;
+  --cn-landing-accent: #b83700;
+  --cn-landing-accent-weak: #ffe8dd;
   --cn-landing-text: rgba(0, 0, 0, 0.9);
 
-  --cn-bullish: #14a44a;
-  --cn-bullish-weak: rgba(20, 164, 74, 0.14);
-  --cn-bearish: #d33a2f;
-  --cn-bearish-weak: rgba(211, 58, 47, 0.12);
-  --cn-brand: #b0401d;
+  /* Market colours, deep enough to clear AA (4.5:1) as text on white, on the
+     #fafafa cards and on their own tinted chips. The chain widget prints spot
+     and OI in these, and the reused DataSourceBadge reads `--cn-danger`, which
+     would otherwise fall through to the app's dark-theme red (3.2:1 here). */
+  --cn-bullish: #117a37;
+  --cn-bullish-weak: rgba(17, 122, 55, 0.12);
+  --cn-bearish: #b8312a;
+  --cn-bearish-weak: rgba(184, 49, 42, 0.1);
+  --cn-danger: #b8312a;
+  --cn-brand: #ff4d00;
 
-  /* Rust accent, deepened so it clears AA on the light ground (~5.3:1 as text,
-     ~5.8:1 as a fill under white button text). */
-  --lp-primary: #b0401d;
-  --lp-primary-hover: #983619;
-  --lp-on-primary: #ffffff;
+  /* Red-orange. Fills stay exactly #FF4D00 with dark ink, as in the brand
+     swatch (6.3:1; white ink on it would be 3.3:1). Accent *text* on white
+     uses the same hue deepened to #B83700 (5.9:1 on white, 4.9:1 on the
+     #ffe8dd chips) — #FF4D00 as small text here is 3.3:1, below AA. */
+  --lp-primary: #b83700;
+  --lp-primary-fill: #ff4d00;
+  --lp-primary-fill-hover: #e64500;
+  --lp-on-primary: #150700;
   --lp-heading: rgba(0, 0, 0, 0.9);
   --lp-gain: #14a44a;
-  --lp-gain-text: #157a38;
+  --lp-gain-text: #0f6a2f;
   --lp-loss: #d33a2f;
   --lp-loss-text: #b3261e;
-  --lp-warn: #b7791f;
+  --lp-warn: #8a5a10;
 
-  --lp-shadow-cta: 0 6px 18px -8px rgba(176, 64, 29, 0.4);
+  --lp-shadow-cta: 0 6px 18px -8px rgba(255, 77, 0, 0.4);
   --lp-shadow-md: 0 10px 30px rgba(20, 16, 10, 0.12), inset 0 0 0 1px rgba(0, 0, 0, 0.05);
   --lp-shadow-nav: 0 8px 30px -18px rgba(0, 0, 0, 0.25);
 
@@ -232,6 +246,14 @@
   --lp-footer-border: rgba(255, 255, 255, 0.14);
 
   color-scheme: light;
+}
+
+/* The CTA banner and callouts carry a rust glow in the corner. On the dark page
+   it reads as warmth; on white it reads as a peach/sand tint, which the light
+   theme does without — plain card surface, orange kept for buttons and icons. */
+:global(html[data-lp-theme='light']) .landing .cta,
+:global(html[data-lp-theme='light']) .landing .callout {
+  background: var(--cn-surface);
 }
 
 /* The footer is a dark island in the light theme, so its own control surface
@@ -341,14 +363,14 @@
 }
 
 .btn-primary {
-  background: var(--lp-primary);
+  background: var(--lp-primary-fill);
   color: var(--lp-on-primary);
   box-shadow: var(--lp-shadow-cta);
 }
 
 @media (hover: hover) {
   .btn-primary:hover {
-    background: var(--lp-primary-hover);
+    background: var(--lp-primary-fill-hover);
     transform: translateY(-1px);
   }
 }
@@ -408,7 +430,7 @@
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 11px;
-  background: var(--lp-primary);
+  background: var(--lp-primary-fill);
   color: var(--lp-on-primary);
 }
 
@@ -615,7 +637,7 @@
   width: 0.4375rem;
   height: 0.4375rem;
   border-radius: 50%;
-  background: var(--lp-primary);
+  background: var(--lp-primary-fill);
 }
 
 .drawer-actions {
@@ -1056,7 +1078,7 @@
   border: 1px solid var(--cn-border-strong);
   border-radius: var(--lp-r-card);
   background:
-    radial-gradient(120% 140% at 0% 0%, rgba(191, 74, 42, 0.16), transparent 55%), var(--cn-surface);
+    radial-gradient(120% 140% at 0% 0%, rgba(255, 77, 0, 0.14), transparent 55%), var(--cn-surface);
 }
 
 .cta-eyebrow {
@@ -1707,7 +1729,7 @@
   border: 1px solid var(--cn-border-strong);
   border-radius: var(--lp-r-card);
   background:
-    radial-gradient(120% 140% at 0% 0%, rgba(191, 74, 42, 0.14), transparent 55%), var(--cn-surface);
+    radial-gradient(120% 140% at 0% 0%, rgba(255, 77, 0, 0.12), transparent 55%), var(--cn-surface);
 }
 
 .callout-icon {
