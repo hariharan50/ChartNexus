@@ -65,8 +65,8 @@ function HuginCard() {
   return (
     <AgentCard
       mark="H"
-      accent="#f97316"
-      accent2="#f59e0b"
+      accent="#ff4d00"
+      accent2="#ff6a2b"
       title="HUGIN — Market Memory"
       kicker="Hourly, during market hours"
       description="Every hour the market is open, HUGIN records a short read, grades its previous read against what happened, and builds a durable memory you can review on the HUGIN tab."

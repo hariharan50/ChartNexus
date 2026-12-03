@@ -167,7 +167,7 @@
 .primary {
   border-color: transparent;
   background: var(--cn-accent);
-  color: var(--cn-on-brand);
+  color: var(--cn-on-accent);
 }
 
 @media (hover: hover) {

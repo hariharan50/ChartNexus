@@ -32,45 +32,54 @@
 
 /* Follow the landing page's light theme. When a visitor turned the landing to
    light (attribute `data-lp-theme="light"` on <html>, persisted across
-   navigation) the Log in / Create account pages match it: the form side turns
-   light and readable, while the decorative rust brand panel stays as-is. Scoped
-   to this attribute only, so the app-wide theme is untouched. */
+   navigation) the Log in / Create account pages match it: a white page with
+   neutral grey fields, exactly like the landing's light theme. Scoped to this
+   attribute only, so the app-wide theme is untouched. */
 :global(html[data-lp-theme='light']) .auth-layout {
   --cn-field-bg: #ffffff;
-  --cn-field-bg-hover: #f4f1ea;
-  --cn-field-border: #d2ccbb;
-  --cn-auth-border: #d2ccbb;
+  --cn-field-bg-hover: #f5f5f5;
+  --cn-field-border: #d4d4d4;
+  --cn-auth-border: #d4d4d4;
 
-  --cn-text: #2a2620;
-  --cn-text-muted: #5f594c;
-  --cn-text-subtle: #6f695a;
+  /* The landing's two inks: 90% and 60% black. */
+  --cn-text: rgba(0, 0, 0, 0.9);
+  --cn-text-muted: rgba(0, 0, 0, 0.6);
+  --cn-text-subtle: rgba(0, 0, 0, 0.6);
 
-  /* Links, the primary button and the checkbox accent read --cn-brand/--cn-accent;
-     the status banners read --cn-live/--cn-danger/--cn-warning. Re-pin them to
-     light-legible values (the landing rust for brand) since the app's own theme
-     is still dark underneath. */
-  --cn-brand: #b0401d;
-  --cn-accent: #b0401d;
-  --cn-live: #157a38;
-  --cn-danger: #b3261e;
-  --cn-warning: #b7791f;
+  /* The primary button fills with --cn-brand (exact #FF4D00, dark ink);
+     links read --cn-brand-text and the checkbox --cn-accent, both the
+     deepened red-orange that clears AA on white. Status banners read
+     --cn-live/--cn-danger/--cn-warning, re-pinned light-legible because the
+     app's own theme is still dark underneath. */
+  --cn-brand: #ff4d00;
+  --cn-brand-hover: #e64500;
+  --cn-brand-active: #cc3e00;
+  --cn-brand-text: #b83700;
+  --cn-accent: #b83700;
+  --cn-live: #0f6a2f;
+  --cn-danger: #b8312a;
+  --cn-warning: #8a5a10;
 
-  color: #2a2620;
-  background: #f7f4ed;
+  color: rgba(0, 0, 0, 0.9);
+  background: #ffffff;
   color-scheme: light;
 }
 
 /* --- left panel --------------------------------------------------------- */
 
+/* Solid red-orange #FF4D00 with dark ink — the brand swatch itself. White
+   text cannot sit on this orange (3.3:1), so everything on the panel is the
+   near-black ink (6.3:1 and up) and the decorations are black tints. Same
+   panel in both the dark and the light treatment. */
 .brand-panel {
+  --panel-ink: #150700;
+
   position: relative;
   overflow: hidden;
-  /* Two layers: a warm radial highlight over a deep rust base, matching the
-     terminal's amber accent. */
-  background:
-    radial-gradient(120% 90% at 15% 0%, #b4441c 0%, transparent 60%),
-    linear-gradient(160deg, #a53d18 0%, #5e2310 55%, #2a1008 100%);
-  color: #fff;
+  /* A slightly lighter red-orange glow in the top corner over the flat brand
+     colour, so the panel has depth without leaving the swatch. */
+  background: radial-gradient(120% 90% at 15% 0%, #ff6a2b 0%, transparent 60%), #ff4d00;
+  color: var(--panel-ink);
 }
 
 /* Faint grid, evoking a chart surface without competing with the text. */
@@ -79,8 +88,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+    linear-gradient(rgb(0 0 0 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(0 0 0 / 0.06) 1px, transparent 1px);
   background-size: 44px 44px;
   mask-image: radial-gradient(120% 100% at 20% 10%, #000 0%, transparent 75%);
   pointer-events: none;
@@ -108,9 +117,9 @@
   width: 2.125rem;
   height: 2.125rem;
   border-radius: var(--cn-radius);
-  background: rgb(255 255 255 / 0.15);
-  border: 1px solid rgb(255 255 255 / 0.2);
-  color: #fff;
+  background: rgb(0 0 0 / 0.1);
+  border: 1px solid rgb(0 0 0 / 0.18);
+  color: var(--panel-ink);
 }
 
 .name {
@@ -136,7 +145,7 @@
   max-width: 30rem;
   font-size: var(--cn-text-base);
   line-height: 1.6;
-  color: rgb(255 255 255 / 0.78);
+  color: rgb(21 7 0 / 0.85);
 }
 
 .features {
@@ -153,9 +162,11 @@
   align-items: flex-start;
   gap: var(--cn-space-3);
   padding: 0.75rem;
-  border: 1px solid rgb(255 255 255 / 0.14);
+  border: 1px solid rgb(0 0 0 / 0.14);
   border-radius: var(--cn-radius);
-  background: rgb(255 255 255 / 0.07);
+  /* A white wash, not a dark one: it lifts the card off the orange and only
+     raises the contrast of the dark text on it. */
+  background: rgb(255 255 255 / 0.14);
   backdrop-filter: blur(2px);
 }
 
@@ -167,8 +178,8 @@
   width: 1.75rem;
   height: 1.75rem;
   border-radius: var(--cn-radius-sm);
-  background: rgb(0 0 0 / 0.22);
-  border: 1px solid rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.25);
+  border: 1px solid rgb(0 0 0 / 0.14);
 }
 
 .feature-title {
@@ -181,13 +192,13 @@
   margin: 0;
   font-size: var(--cn-text-xs);
   line-height: 1.45;
-  color: rgb(255 255 255 / 0.72);
+  color: rgb(21 7 0 / 0.85);
 }
 
 .disclaimer {
   margin: 0;
   font-size: var(--cn-text-xs);
-  color: rgb(255 255 255 / 0.6);
+  color: rgb(21 7 0 / 0.8);
 }
 
 /* --- right panel -------------------------------------------------------- */

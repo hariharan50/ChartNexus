@@ -10,7 +10,7 @@
   border: 1px solid color-mix(in srgb, var(--cn-brand) 70%, transparent);
   border-radius: var(--cn-radius);
   background: color-mix(in srgb, var(--cn-brand) 14%, transparent);
-  color: var(--cn-brand);
+  color: var(--cn-brand-text);
   font: inherit;
   font-size: var(--cn-text-sm);
   font-weight: 700;

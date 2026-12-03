@@ -38,7 +38,7 @@ const SWATCH: Record<Theme, Swatch> = {
     nav: '#fffdf8',
     panel: '#fffdf8',
     border: '#e6dccb',
-    accent: '#c8551f',
+    accent: '#b83700',
     text: '#2b2620',
     up: '#2f855a',
     down: '#c0392b'
@@ -58,7 +58,7 @@ const SWATCH: Record<Theme, Swatch> = {
     nav: '#12151e',
     panel: '#181c28',
     border: '#1f2534',
-    accent: '#f0623a',
+    accent: '#ff4d00',
     text: '#eceff5',
     up: '#17b877',
     down: '#f2495c'
@@ -68,7 +68,7 @@ const SWATCH: Record<Theme, Swatch> = {
     nav: '#0c0c0e',
     panel: '#16161a',
     border: '#24242a',
-    accent: '#e2542a',
+    accent: '#ff4d00',
     text: '#ededf0',
     up: '#17b877',
     down: '#f2495c'

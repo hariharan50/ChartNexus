@@ -112,13 +112,23 @@
   --cn-series-8: #e66767;
   --cn-neutral: #7b8194;
 
-  /* Brand — the amber used for primary actions and the marketing panel. */
-  --cn-brand: #e2542a;
-  --cn-brand-hover: #f0623a;
-  --cn-brand-active: #c8471f;
-  --cn-brand-weak: #2a1409;
-  --cn-brand-deep: #8c3212;
-  --cn-on-brand: #ffffff;
+  /* Brand — red-orange #FF4D00, the one orange used everywhere: primary
+     buttons, the sign-in panel, the marketing site.
+
+     `--cn-brand` is the *fill*. It takes dark ink (`--cn-on-brand`, 6.3:1) as
+     in the brand swatch; white on #FF4D00 is 3.3:1 and fails AA, which is
+     what the shared Button used to do.
+
+     `--cn-brand-text` is the same orange as *text* (links, labels). On the
+     dark themes #FF4D00 itself clears AA; the light themes deepen it to
+     #B83700, because #FF4D00 as small text on white is 3.3:1. */
+  --cn-brand: #ff4d00;
+  --cn-brand-hover: #ff6a2b;
+  --cn-brand-active: #e64500;
+  --cn-brand-weak: #2b1206;
+  --cn-brand-deep: #8a2a00;
+  --cn-on-brand: #150700;
+  --cn-brand-text: #ff4d00;
 
   /* Auth surfaces. Deliberately darker than the terminal chrome so the sign-in
      screen reads as a separate place from the app — scoped to `.auth-layout`
@@ -154,19 +164,18 @@
   --cn-landing-text-muted: #e1e1e2;
   --cn-landing-text-subtle: #9a9aa2; /* 6.4:1 on #18191e */
 
-  /* Orange, in two strengths. #fe8935 is the *foreground* orange — links,
-     eyebrows, icon glyphs — at 7.4:1 on the page ground. #fe6c02 is the button
-     fill, and it takes dark text: white on it is 2.9:1 and fails outright,
-     while --cn-landing-on-accent clears 8.9:1. */
-  --cn-landing-accent: #fe8935;
-  --cn-landing-accent-weak: #2a1a0c;
-  --cn-landing-accent-solid: #fe6c02;
-  --cn-landing-accent-solid-hover: #ff7d1f;
-  --cn-landing-accent-border: #fe8935;
+  /* Red-orange #FF4D00 as both foreground (5.3:1 on the page ground) and
+     button fill. The fill takes dark text: white on it is 3.3:1 and fails,
+     while --cn-landing-on-accent clears 5.8:1. */
+  --cn-landing-accent: #ff4d00;
+  --cn-landing-accent-weak: #2b1206;
+  --cn-landing-accent-solid: #ff4d00;
+  --cn-landing-accent-solid-hover: #ff6a2b;
+  --cn-landing-accent-border: #ff4d00;
   --cn-landing-on-accent: #18191e;
 
-  /* Warm brown-orange for the support banner, and the checklist tick. */
-  --cn-landing-banner: #33251a;
+  /* Dark red-orange for the support banner, and the checklist tick. */
+  --cn-landing-banner: #2e1408;
   --cn-landing-check: #22c55e;
 
   /* Pinned copies of the semantic and brand colours. These shift under
@@ -176,7 +185,7 @@
   --cn-landing-bullish-weak: #123d2c;
   --cn-landing-bearish: #f2495c;
   --cn-landing-bearish-weak: #46232b;
-  --cn-landing-brand: #fe6c02;
+  --cn-landing-brand: #ff4d00;
 
   /* Generic input/control surface used everywhere outside the auth screen.
      Derived from theme-aware tokens so it repaints correctly per theme
@@ -189,6 +198,9 @@
   /* Status */
   --cn-accent: #4c8dff;
   --cn-accent-weak: #16233d;
+  /* Ink for a button filled with --cn-accent. White on the blue accents; the
+     themes whose accent is the red-orange switch it to dark ink. */
+  --cn-on-accent: #ffffff;
   --cn-warning: #f2a93b;
   --cn-danger: #f2495c;
   --cn-live: #17b877;
@@ -353,18 +365,20 @@
   --cn-accent: #2f6fe4;
   --cn-accent-weak: #e6efff;
 
-  /* The auth screen keeps its dark treatment in both themes — it is a
-     full-bleed branded surface, not app chrome. */
-  --cn-brand: #d1451f;
-  --cn-brand-hover: #e2542a;
-  --cn-brand-active: #b03a19;
+  /* Red-orange fill, darkening on hover as a light ground expects. Orange
+     text uses the deepened #B83700 (5.9:1 on white). */
+  --cn-brand: #ff4d00;
+  --cn-brand-hover: #e64500;
+  --cn-brand-active: #cc3e00;
+  --cn-brand-weak: #ffe8dd;
+  --cn-brand-text: #b83700;
 
   --cn-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 4px 12px rgb(16 24 40 / 0.08);
 
   color-scheme: light;
 }
 
-/* Warm Cream — a light theme with a paper-cream ground and terracotta accent. */
+/* Warm Cream — a light theme with a paper-cream ground and red-orange accent. */
 :root[data-theme='warm'] {
   /* Darker role colours: the role word is text in these, and the
      dark-theme pair cannot reach 4.5:1 on a pale tint. */
@@ -395,8 +409,14 @@
   --cn-series-7: #4a3aa7;
   --cn-series-8: #e34948;
 
-  --cn-accent: #c8551f;
-  --cn-accent-weak: #f6e4d8;
+  /* The accent is text (links, active labels) on cream, so it is the
+     deepened red-orange: #B83700 is 5.6:1 on #fffdf8. Fills keep #FF4D00. */
+  --cn-accent: #b83700;
+  --cn-accent-weak: #ffe8dd;
+  --cn-brand-hover: #e64500;
+  --cn-brand-active: #cc3e00;
+  --cn-brand-weak: #ffe8dd;
+  --cn-brand-text: #b83700;
   --cn-warning: #c98a1e;
 
   --cn-shadow: 0 1px 2px rgb(80 60 30 / 0.07), 0 4px 12px rgb(80 60 30 / 0.09);
@@ -404,7 +424,7 @@
   color-scheme: light;
 }
 
-/* Classic Dark — pure black chrome with a terracotta accent. */
+/* Classic Dark — pure black chrome with a red-orange accent. */
 :root[data-theme='terminal'] {
   --cn-bg: #000000;
   --cn-surface: #0c0c0e;
@@ -431,19 +451,22 @@
   --cn-series-7: #9085e9;
   --cn-series-8: #e66767;
 
-  --cn-accent: #e2542a;
-  --cn-accent-weak: #2a1409;
+  /* #FF4D00 is 6.3:1 on black, so the accent is the brand orange itself.
+     A button filled with it takes dark ink, like the brand fill. */
+  --cn-accent: #ff4d00;
+  --cn-accent-weak: #2b1206;
+  --cn-on-accent: #150700;
 
   --cn-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 4px 14px rgb(0 0 0 / 0.4);
 
   color-scheme: dark;
 }
 
-/* Midnight — a deep navy-black terminal with an amber accent, tuned to match
-   the reference terminal screenshots. It differs from `dark` in two ways: the
-   ground is a touch darker and more neutral (less blue cast), and the
-   interactive accent is the brand amber rather than blue — so links, active
-   states and focus rings read amber, the way the reference does. */
+/* Midnight — a deep navy-black terminal with a red-orange accent, tuned to
+   match the reference terminal screenshots. It differs from `dark` in two
+   ways: the ground is a touch darker and more neutral (less blue cast), and
+   the interactive accent is the brand red-orange rather than blue — so links,
+   active states and focus rings read orange, the way the reference does. */
 :root[data-theme='midnight'] {
   --cn-bg: #0a0c12;
   --cn-surface: #12151e;
@@ -470,15 +493,17 @@
   --cn-series-7: #9085e9;
   --cn-series-8: #e66767;
 
-  /* Amber both as the brand *and* the interactive accent — the reference draws
-     active pills, links and the selected card border in this orange. */
-  --cn-brand: #e2542a;
-  --cn-brand-hover: #f0623a;
-  --cn-brand-active: #c8471f;
-  --cn-brand-weak: #2a1409;
+  /* Red-orange both as the brand *and* the interactive accent — the reference
+     draws active pills, links and the selected card border in this orange.
+     #FF4D00 is 5.6:1 on this ground. */
+  --cn-brand: #ff4d00;
+  --cn-brand-hover: #ff6a2b;
+  --cn-brand-active: #e64500;
+  --cn-brand-weak: #2b1206;
 
-  --cn-accent: #f0623a;
-  --cn-accent-weak: #2a1409;
+  --cn-accent: #ff4d00;
+  --cn-accent-weak: #2b1206;
+  --cn-on-accent: #150700;
   --cn-warning: #f2a93b;
   --cn-danger: #f2495c;
   --cn-live: #17b877;

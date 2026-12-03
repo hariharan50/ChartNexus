@@ -56,7 +56,7 @@
 .banner a {
   display: inline-block;
   margin-top: var(--cn-space-1);
-  color: var(--cn-brand);
+  color: var(--cn-brand-text);
 }
 
 .divider {
@@ -91,6 +91,6 @@
 }
 
 .footer a {
-  color: var(--cn-brand);
+  color: var(--cn-brand-text);
   font-weight: 600;
 }
