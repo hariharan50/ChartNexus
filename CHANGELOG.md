@@ -9,8 +9,22 @@ changes are not recorded here.
 
 ## [Unreleased]
 
+## [2.2.0] — 2026-12-03
+
+Red-orange brand colour across the app, a Red Orange light theme, a
+rewritten marketing site, the API latency monitor and server-only admins.
+No migration. Two optional settings (see Upgrading).
+
 ### Added
 
+- **Red Orange layout** (Settings → Customization → Layout, light group):
+  Classic Blue with the blue accent replaced by the brand red-orange
+  `#FF4D00`. Applied before first paint like the other layouts.
+- **Marketing site**: a "Four desks" section on Home (Options Lab, Future
+  Lab, Trade Buddy, AI Console, each linking to its group on Features) and a
+  "Bring your own broker" section (Zerodha Kite and FYERS, encrypted keys,
+  read-only). Features is grouped by desk; How it works gains a Trade Buddy
+  step; the FAQ covers alerts, AI, the daily Kite login and key safety.
 - **API Latency Monitor** (Admin → API Monitor, `/admin/api-monitor`). Every
   outbound call (Kite, FYERS, NSE, Yahoo, NSE IX, Telegram, WhatsApp, Google)
   is timed at the shared HTTP client and shown by provider, endpoint and
@@ -41,6 +55,24 @@ changes are not recorded here.
 
 ### Changed
 
+- **Brand colour is red-orange `#FF4D00`** everywhere orange was used: primary
+  buttons, the logo, Quick Reset, spinners and focus rings, the marketing
+  site, and the accents of Classic Dark, Midnight and Warm Cream (the last
+  uses the deeper `#B83700` for text). Filled buttons now carry dark text
+  (white on this orange is 3.3:1). Blue accents in Classic Blue and Dark
+  Mode are unchanged.
+- **Sign in / Create account**: the side panel is charcoal with a red-orange
+  glow and accents; under the landing's light theme the form side is white.
+- **Marketing site typography**: Source Serif 4 headings (self-hosted, OFL)
+  with Inter body text, a 60/50/40/36 px heading scale, 15 px body, and 90% /
+  60% ink levels. The light theme is white instead of sand.
+- **Marketing site copy** now matches the product: Kite and FYERS instead of
+  "Fyers" only, 200+ F&O instruments instead of three indices, correct lot
+  sizes (NIFTY 65, BANKNIFTY 30), Future Lab, volatility tools, FII/DII,
+  Trade Buddy and the AI Console described; the "coming soon" list holds only
+  tools still unbuilt. AI is described as explaining, never recommending —
+  trade-call agents are not advertised. Dead social icons and the language
+  selector were removed from the footer.
 - **Market Analysis (AI Console)** redesigned:
   - all three horizons at once, each with its call, confidence and a meter;
   - a signal-consensus card;
@@ -63,6 +95,14 @@ changes are not recorded here.
   answered "gamma flip n/a". It read a top-level field that the time-series
   GEX payload never has. It now reports the latest frame's flip, net GEX with
   long/short-gamma regime, and the call and put walls.
+- Put-Call Ratio and Smart OI: the OI change charts no longer sit flat at 0
+  under Kite before a previous-OI baseline exists; changes are measured from
+  the session's first capture.
+- Controls filled with the accent colour (avatars, index tabs, active nav
+  icon, the Layout "Active" badge, save buttons and others) use text that
+  suits each theme instead of a fixed white.
+- Marketing site light theme: status chips and the chain widget's market
+  colours now clear WCAG AA contrast.
 
 ## [2.1.0] — 2026-11-19
 
