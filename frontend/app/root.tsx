@@ -56,7 +56,7 @@ export function loader({ context }: Route.LoaderArgs) {
  */
 const THEME_BOOTSTRAP = `try{
 var t=localStorage.getItem('cn-theme');
-if(t==='light'||t==='dark'||t==='midnight'||t==='warm'||t==='terminal')document.documentElement.setAttribute('data-theme',t);
+if(t==='light'||t==='red-orange'||t==='dark'||t==='midnight'||t==='warm'||t==='terminal')document.documentElement.setAttribute('data-theme',t);
 var c=localStorage.getItem('cn-pref-callput');
 document.documentElement.setAttribute('data-callput',c==='inverted'?'inverted':'classic');
 var lp=localStorage.getItem('cn-landing-theme');

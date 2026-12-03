@@ -332,7 +332,10 @@
   color-scheme: dark;
 }
 
-:root[data-theme='light'] {
+/* Classic Blue. Red Orange shares this whole block and swaps only the accent
+   (see `:root[data-theme='red-orange']` straight after it). */
+:root[data-theme='light'],
+:root[data-theme='red-orange'] {
   /* Darker role colours: the role word is text in these, and the
      dark-theme pair cannot reach 4.5:1 on a pale tint. */
   --cn-resistance: #b4530f;
@@ -376,6 +379,21 @@
   --cn-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 4px 12px rgb(16 24 40 / 0.08);
 
   color-scheme: light;
+}
+
+/* Red Orange — Classic Blue with the blue accent swapped for the brand
+   red-orange. Everything else (ground, panels, text, market colours, chart
+   series) is inherited from the block above.
+
+   The accent is the exact brand #FF4D00, by the owner's choice, for links,
+   active tabs, focus rings and selected items alike. Known trade-off: as
+   small text on white it is 3.3:1, under the 4.5:1 AA guideline (it passes
+   the 3:1 bar for large text, icons and outlines). Anything filled with it
+   takes dark ink (--cn-on-accent, 6.3:1); white on it would be 3.3:1. */
+:root[data-theme='red-orange'] {
+  --cn-accent: #ff4d00;
+  --cn-accent-weak: #ffe8dd;
+  --cn-on-accent: #150700;
 }
 
 /* Warm Cream — a light theme with a paper-cream ground and red-orange accent. */

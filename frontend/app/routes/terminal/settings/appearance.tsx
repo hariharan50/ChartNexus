@@ -33,6 +33,16 @@ const SWATCH: Record<Theme, Swatch> = {
     up: '#0e9f63',
     down: '#d92b45'
   },
+  'red-orange': {
+    bg: '#f7f8fa',
+    nav: '#ffffff',
+    panel: '#ffffff',
+    border: '#dfe3eb',
+    accent: '#ff4d00',
+    text: '#131722',
+    up: '#0e9f63',
+    down: '#d92b45'
+  },
   warm: {
     bg: '#f4ede1',
     nav: '#fffdf8',
