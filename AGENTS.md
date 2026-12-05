@@ -134,13 +134,13 @@ WhatsApp (CallMeBot), connected in the app.
 - `uv run chartnexus-trade-buddy import-legacy --email <user>` copies old single-operator
   JSON files into one account.
 
-## SITT — Super Intelligence Trade Terminal (in progress)
+## SITT — Super Intelligence Trade Terminal
 
 One shared pre-market / live / review terminal for NIFTY and SENSEX at `/sitt`,
 **open to every signed-in user** ([ADR 0003](docs/adr/0003-sitt-terminal.md)). Everything is shared: SITT keeps
 **no per-user data**, and has **no AI features and no alerts** (owner decision); don't add
-an LLM, Telegram or per-user path to it. It is built in
-phases, and the review stops after each one. Status and next steps are in
+an LLM, Telegram or per-user path to it. Phases 0–6 are complete (`bca086e`); Phases 7
+and 8 were dropped by the owner. Status and next steps are in
 [`docs/sitt/HANDOFF.md`](docs/sitt/HANDOFF.md); the spec is in `docs/sitt/SPEC.md`.
 
 - Context `contexts/sitt` (pure engines in `domain/`), adapters in

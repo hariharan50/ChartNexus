@@ -4,7 +4,7 @@ Update this file at the end of every phase.
 
 ## Current phase
 
-**SITT is complete at Phase 6 (2026-12-05).** The owner dropped Phases 7 and 8 (Live Confirmation, Journal + Review). Waiting for the owner's review and "commit".
+**SITT is complete at Phase 6 (2026-12-05).** The owner dropped Phases 7 and 8 (Live Confirmation, Journal + Review). Committed as `bca086e` and pushed to `origin` and `backup`.
 
 - **UI (2026-12-05):** restyled to the owner's mockup: one framed header (title, session, feed dots, pill switches, countdown pill), a large Master Bias bar (score, gradient meter, label, confidence and likely day type; click for the breakdown), an inverted ticker strip. Cards sit in four labelled sections (Overnight & macro, Options & volatility, Price structure, Flows & news), each card in the same shape (title row, score + label, confidence bar, aligned label/value table); the Level Ladder and Readiness stay in view on the right. The page uses a slightly larger text scale than the rest of the app (`route.module.css`), with compact spacing.
 
@@ -223,7 +223,8 @@ Owner decisions (2026-12-05): no AI, no alerts and no per-user data in SITT.
 
 ## Owner actions (status on 2026-12-05)
 
-- Phases 0–6 are **not committed** yet and are waiting for the owner's review. Commit only when the owner says "commit".
+- Phases 0–6 are committed (`bca086e`) and pushed to `origin` and `backup`.
+- Production: add a `chartnexus-sitt` service (`compose.prod.yml`, `x-backend-env`) before SITT is used outside local; until then the deployed page stays empty.
 - Restart the dev API (its `--reload` may still serve removed routes).
 - Reconnect Kite, then run `uv run chartnexus-sitt backfill-bars` (about 62 requests; safe to stop and re-run).
 
