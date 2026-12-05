@@ -31,6 +31,30 @@ export interface GexFrame {
   put_wall: number | null;
   gamma_flip: number | null;
   net_cross: number | null;
+  // -- behaviour reads (absent from a pre-v2 server) --
+  /** The strike holding the most gamma either side: the pin candidate. */
+  pin_strike?: number | null;
+  max_pain?: number | null;
+  pcr?: number | null;
+  /** Minutes to the 15:30 IST expiry bell. */
+  minutes_to_expiry?: number | null;
+  /** Share (0-1) of all gamma within two strikes of spot. */
+  atm_concentration?: number;
+  regime?: Regime;
+  regime_basis?: 'flip' | 'total';
+  /** Total net GEX (Cr / 1%) if spot stood at each level: `[level, value]`. */
+  curve?: [number, number][];
+}
+
+export type Regime = 'positive' | 'negative' | 'mixed' | 'unknown';
+
+/** A capture at which spot moved to the other side of the gamma flip. */
+export interface GexFlipEvent {
+  t: string;
+  before: 'above' | 'below';
+  after: 'above' | 'below';
+  spot: number;
+  flip: number;
 }
 
 export interface GexView {
@@ -49,6 +73,8 @@ export interface GexView {
   strikes: number[];
   t: string[];
   frames: GexFrame[];
+  is_expiry_day?: boolean;
+  events?: GexFlipEvent[];
 }
 
 export function getGex(
@@ -99,13 +125,36 @@ export interface GexBar {
  * build it with the same `withinWindow` the other Options Lab pages use, and
  * the two windows are guaranteed to agree.
  */
-export function frameBars(strikes: number[], frame: GexFrame, visible: Set<number>): GexBar[] {
+/**
+ * How the bars are signed.
+ *
+ * `dealer`: the standard (US) convention, dealers long calls and short puts, so
+ * calls are positive and puts negative. `writers`: the Indian reality, where
+ * the sellers (prop desks, HFTs, FPIs) are usually short gamma on *both* sides,
+ * so every strike is drawn as negative exposure and the deepest bars are the
+ * strikes writers will defend hardest.
+ */
+export type SignModel = 'dealer' | 'writers';
+
+export const SIGN_MODELS: readonly { value: SignModel; label: string }[] = [
+  { value: 'dealer', label: 'Dealer convention' },
+  { value: 'writers', label: 'India writers' }
+];
+
+export function frameBars(
+  strikes: number[],
+  frame: GexFrame,
+  visible: Set<number>,
+  model: SignModel = 'dealer'
+): GexBar[] {
   const bars: GexBar[] = [];
   for (let i = 0; i < strikes.length; i++) {
     const strike = strikes[i]!;
     if (!visible.has(strike)) continue;
-    const callGex = frame.call_gex[i] ?? 0;
-    const putGex = frame.put_gex[i] ?? 0;
+    const rawCall = frame.call_gex[i] ?? 0;
+    const rawPut = frame.put_gex[i] ?? 0;
+    const callGex = model === 'writers' ? -Math.abs(rawCall) : rawCall;
+    const putGex = model === 'writers' ? -Math.abs(rawPut) : rawPut;
     bars.push({
       strike,
       callGex,
@@ -212,8 +261,10 @@ export function expiryLabel(iso: string | null): string {
 
 /** The four reference levels of one frame, in the order the page reads them. */
 export interface GexLevel {
-  id: 'callWall' | 'putWall' | 'gammaFlip' | 'netCross';
+  id: 'callWall' | 'putWall' | 'gammaFlip' | 'netCross' | 'pinStrike' | 'maxPain';
   label: string;
+  /** What the level does to price, in two or three words. */
+  role: string;
   /** `null` when this frame's book has no such level. */
   strike: number | null;
   /** Signed distance from spot, in points. `null` follows `strike`. */
@@ -229,6 +280,7 @@ export function frameLevels(frame: GexFrame | undefined): GexLevel[] {
     {
       id: 'callWall',
       label: 'Call Wall',
+      role: 'Resistance',
       strike: frame?.call_wall ?? null,
       gap: gap(frame?.call_wall ?? null),
       hint: 'Heaviest call gamma — dealer hedging tends to cap a rally here.'
@@ -236,13 +288,15 @@ export function frameLevels(frame: GexFrame | undefined): GexLevel[] {
     {
       id: 'putWall',
       label: 'Put Wall',
+      role: 'Support (fragile)',
       strike: frame?.put_wall ?? null,
       gap: gap(frame?.put_wall ?? null),
-      hint: 'Heaviest put gamma — dealer hedging tends to cushion a fall here.'
+      hint: 'Heaviest put gamma — hedging tends to cushion a fall here, but a break speeds the selling up.'
     },
     {
       id: 'gammaFlip',
       label: 'Gamma Flip',
+      role: 'Regime line',
       strike: frame?.gamma_flip ?? null,
       gap: gap(frame?.gamma_flip ?? null),
       hint: 'Where the book turns net long gamma. Below it, hedging amplifies moves.'
@@ -250,11 +304,311 @@ export function frameLevels(frame: GexFrame | undefined): GexLevel[] {
     {
       id: 'netCross',
       label: 'Net GEX Cross',
+      role: 'Profile turns',
       strike: frame?.net_cross ?? null,
       gap: gap(frame?.net_cross ?? null),
       hint: 'Where the per-strike profile changes sign — call interest starts to outweigh put.'
+    },
+    {
+      id: 'pinStrike',
+      label: 'Pin Strike',
+      role: 'Pin candidate',
+      strike: frame?.pin_strike ?? null,
+      gap: gap(frame?.pin_strike ?? null),
+      hint: 'The strike with the most gamma on either side. Writers defend it hardest; on expiry day price tends to be dragged back to it.'
+    },
+    {
+      id: 'maxPain',
+      label: 'Max Pain',
+      role: 'Expiry magnet',
+      strike: frame?.max_pain ?? null,
+      gap: gap(frame?.max_pain ?? null),
+      hint: 'Where option writers lose the least at expiry. GEX shows where their hedging pressure is; Max Pain shows where they would like price to finish.'
     }
   ];
+}
+
+// -- the behaviour read -------------------------------------------------------
+
+/** What each regime means for the day, in plain words. Educational, not a call. */
+export const REGIME_COPY: Record<
+  Regime,
+  { title: string; tagline: string; expect: string[]; buyers: string; sellers: string }
+> = {
+  positive: {
+    title: 'Positive gamma',
+    tagline: 'Range-bound, pinned day',
+    expect: [
+      'Hedgers sell rallies and buy dips, which damps moves.',
+      'Mean reversion: breakouts tend to fail and fade back.',
+      'Price is drawn toward the big gamma strikes.',
+      'IV tends to ease and premium decays.'
+    ],
+    buyers: 'Option buyers: theta works against you while price goes nowhere; size small or wait.',
+    sellers: 'Option sellers: the conditions that favour selling premium, within the walls.'
+  },
+  negative: {
+    title: 'Negative gamma',
+    tagline: 'Trending, fast day',
+    expect: [
+      'Hedgers sell into falls and buy into rises, which pushes moves further.',
+      'Breakouts follow through; gap-and-go days happen.',
+      'Candles get sharp and intraday ranges widen.',
+      'IV tends to rise.'
+    ],
+    buyers: 'Option buyers: the conditions where both delta and IV can work for you.',
+    sellers: 'Option sellers: moves can run past the walls; risk is larger than usual.'
+  },
+  mixed: {
+    title: 'At the flip',
+    tagline: 'In transition',
+    expect: [
+      'Spot is sitting on the flip, or its side and the book total disagree.',
+      'Expect two-way, choppy trade until one side wins.',
+      'A move clearly away from the flip (more than 0.1%) sets the type of day.'
+    ],
+    buyers: 'Option buyers: wait for the regime to resolve.',
+    sellers: 'Option sellers: wait for the regime to resolve.'
+  },
+  unknown: {
+    title: 'No regime read',
+    tagline: 'Not enough gamma to judge',
+    expect: ['The book has no flip and nets to zero, often because volatility was not quoted.'],
+    buyers: '',
+    sellers: ''
+  }
+};
+
+export interface RegimeRead {
+  regime: Regime;
+  basis: 'flip' | 'total';
+  /** Spot minus the flip, in points and percent; `null` without a flip. */
+  flipGap: number | null;
+  flipGapPct: number | null;
+}
+
+/** Within this share of spot of the flip, the book is in transition. Matches the server. */
+export const FLIP_BAND = 0.001;
+
+export function regimeRead(frame: GexFrame): RegimeRead {
+  const flip = frame.gamma_flip;
+  const regime: Regime =
+    frame.regime ??
+    (flip !== null && Math.abs(frame.spot - flip) <= frame.spot * FLIP_BAND
+      ? 'mixed'
+      : flip !== null
+        ? frame.spot >= flip
+          ? 'positive'
+          : 'negative'
+        : frame.net_total > 0
+          ? 'positive'
+          : frame.net_total < 0
+            ? 'negative'
+            : 'unknown');
+  const flipGap = flip === null ? null : frame.spot - flip;
+  return {
+    regime,
+    basis: frame.regime_basis ?? (flip === null ? 'total' : 'flip'),
+    flipGap,
+    flipGapPct: flipGap === null || flip === null || flip === 0 ? null : (flipGap / flip) * 100
+  };
+}
+
+/** The band between the two walls: where hedging tends to hold price. */
+export function expectedRange(
+  frame: GexFrame
+): { low: number; high: number; width: number; inside: boolean } | null {
+  const { put_wall: low, call_wall: high } = frame;
+  if (low === null || high === null || high <= low) return null;
+  return { low, high, width: high - low, inside: frame.spot >= low && frame.spot <= high };
+}
+
+/** The `n` strikes holding the most gamma either side: the most defended. */
+export function defendedStrikes(bars: GexBar[], n = 3): number[] {
+  return [...bars]
+    .filter((bar) => bar.abs > 0)
+    .sort((a, b) => b.abs - a.abs)
+    .slice(0, n)
+    .map((bar) => bar.strike);
+}
+
+/** `2d 4h`, `3h 20m`, `45m` — time left to the expiry bell. */
+export function fmtMinutes(minutes: number | null | undefined): string {
+  if (minutes === null || minutes === undefined) return '—';
+  if (minutes <= 0) return 'expired';
+  const m = Math.round(minutes);
+  const days = Math.floor(m / 1440);
+  const hours = Math.floor((m % 1440) / 60);
+  const mins = m % 60;
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${mins}m`;
+  return `${mins}m`;
+}
+
+/** Minutes after midnight IST of an ISO instant. */
+export function istMinutes(iso: string): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).formatToParts(new Date(iso));
+  const hour = Number(parts.find((part) => part.type === 'hour')?.value ?? 0);
+  const minute = Number(parts.find((part) => part.type === 'minute')?.value ?? 0);
+  return (hour % 24) * 60 + minute;
+}
+
+/** 13:30 IST: after it, expiry-day gamma can squeeze. */
+const SQUEEZE_FROM_MIN = 13 * 60 + 30;
+/** Within this share of spot (0.3%) the pin is "close". */
+const PIN_NEAR = 0.003;
+
+export type ExpiryAlert = 'wallBroken' | 'pinRisk' | null;
+
+export interface ExpiryRead {
+  isExpiryDay: boolean;
+  timeLeft: string;
+  /** ATM gamma share now, 0-1. */
+  concentration: number;
+  /** Now over the session's first frame; `null` when the first was zero. */
+  buildUp: number | null;
+  alert: ExpiryAlert;
+  afterSqueezeTime: boolean;
+}
+
+/**
+ * The expiry-day read for one frame.
+ *
+ * After 13:30 IST on expiry day, ATM gamma is many times Monday's: a spot that
+ * has crossed a wall can force writers to cover fast (a squeeze), and a spot
+ * sitting next to the pin strike tends to be dragged back to it.
+ */
+export function expiryRead(view: GexView, index: number): ExpiryRead {
+  const frame = view.frames[index];
+  const first = view.frames[0];
+  const concentration = frame?.atm_concentration ?? 0;
+  const start = first?.atm_concentration ?? 0;
+  const isExpiryDay =
+    view.is_expiry_day === true ||
+    (frame?.minutes_to_expiry !== null &&
+      frame?.minutes_to_expiry !== undefined &&
+      frame.minutes_to_expiry <= 375);
+  const afterSqueezeTime = frame ? istMinutes(frame.t) >= SQUEEZE_FROM_MIN : false;
+
+  let alert: ExpiryAlert = null;
+  if (frame && isExpiryDay && afterSqueezeTime) {
+    const broke =
+      (frame.call_wall !== null && frame.spot > frame.call_wall) ||
+      (frame.put_wall !== null && frame.spot < frame.put_wall);
+    const pin = frame.pin_strike ?? null;
+    if (broke) alert = 'wallBroken';
+    else if (pin !== null && Math.abs(frame.spot - pin) <= frame.spot * PIN_NEAR) alert = 'pinRisk';
+  }
+
+  return {
+    isExpiryDay,
+    timeLeft: fmtMinutes(frame?.minutes_to_expiry),
+    concentration,
+    buildUp: start > 0 ? concentration / start : null,
+    alert,
+    afterSqueezeTime
+  };
+}
+
+export interface ConfluenceRow {
+  label: string;
+  value: string;
+  note: string;
+  tone: 'up' | 'down' | 'neutral';
+}
+
+/** Facts that sit beside the regime: PCR, Max Pain, the pin. Not a score. */
+export function confluenceRows(view: GexView, index: number): ConfluenceRow[] {
+  const frame = view.frames[index];
+  const first = view.frames[0];
+  if (!frame) return [];
+  const rows: ConfluenceRow[] = [];
+
+  const read = regimeRead(frame);
+  rows.push({
+    label: 'Regime',
+    value: REGIME_COPY[read.regime].title,
+    note: REGIME_COPY[read.regime].tagline,
+    tone: read.regime === 'positive' ? 'up' : read.regime === 'negative' ? 'down' : 'neutral'
+  });
+
+  if (frame.pcr !== null && frame.pcr !== undefined) {
+    const startPcr = first?.pcr ?? null;
+    const change = startPcr !== null && startPcr !== undefined ? frame.pcr - startPcr : null;
+    rows.push({
+      label: 'PCR (OI)',
+      value: frame.pcr.toFixed(2),
+      note:
+        change === null
+          ? 'put / call open interest'
+          : `${change >= 0 ? '+' : ''}${change.toFixed(2)} since ${timeOfDay(first!.t)}: ${
+              change > 0.02 ? 'more put writing' : change < -0.02 ? 'more call writing' : 'steady'
+            }`,
+      tone: frame.pcr >= 1 ? 'up' : 'down'
+    });
+  }
+
+  const maxPain = frame.max_pain ?? null;
+  if (maxPain !== null) {
+    const gap = maxPain - frame.spot;
+    rows.push({
+      label: 'Max Pain',
+      value: fmtStrike(maxPain),
+      note: `${gap >= 0 ? '+' : ''}${Math.round(gap)} from spot: ${
+        Math.abs(gap) < frame.spot * 0.002
+          ? 'spot is at the magnet'
+          : gap > 0
+            ? 'pulls up'
+            : 'pulls down'
+      }`,
+      tone: 'neutral'
+    });
+  }
+
+  const pin = frame.pin_strike ?? null;
+  if (pin !== null) {
+    rows.push({
+      label: 'Pin strike',
+      value: fmtStrike(pin),
+      note:
+        maxPain !== null && Math.abs(pin - maxPain) <= Math.max(1, frame.spot * 0.002)
+          ? 'agrees with Max Pain: a strong magnet'
+          : `${pin - frame.spot >= 0 ? '+' : ''}${Math.round(pin - frame.spot)} from spot`,
+      tone: 'neutral'
+    });
+  }
+
+  const range = expectedRange(frame);
+  if (range) {
+    rows.push({
+      label: 'Wall range',
+      value: `${fmtStrike(range.low)} – ${fmtStrike(range.high)}`,
+      note: `${Math.round(range.width)} pts wide; spot ${range.inside ? 'inside' : 'outside'}`,
+      tone: range.inside ? 'neutral' : 'down'
+    });
+  }
+  return rows;
+}
+
+/** `11:40` in IST. */
+export function timeOfDay(iso: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).format(new Date(iso));
+}
+
+/** "11:40 · spot crossed below the flip (24,032): regime turned negative". */
+export function eventLabel(event: GexFlipEvent): string {
+  const turned = event.after === 'below' ? 'negative (trending)' : 'positive (range)';
+  return `Spot crossed ${event.after} the flip (${fmtStrike(Math.round(event.flip))}): regime turned ${turned}`;
 }
 
 /**

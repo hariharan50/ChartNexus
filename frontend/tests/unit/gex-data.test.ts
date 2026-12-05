@@ -119,12 +119,12 @@ describe('frameLevels', () => {
     expect(wall?.gap).toBeNull();
   });
 
-  it('still returns all four cells with no frame at all', () => {
+  it('still returns all six cells with no frame at all', () => {
     // The levels row is a fixed grid; a shorter array would reflow the layout
     // on every poll that arrived empty.
     const levels = frameLevels(undefined);
 
-    expect(levels).toHaveLength(4);
+    expect(levels).toHaveLength(6);
     expect(levels.every((level) => level.strike === null)).toBe(true);
   });
 });

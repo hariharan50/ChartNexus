@@ -1,0 +1,305 @@
+/* The Gamma Exposure page's behaviour panels: regime, curve, timeline, expiry,
+   confluence and the how-to-read card. Every selector is a local class. */
+
+.panel {
+  border: 1px solid var(--cn-border);
+  border-radius: var(--cn-radius-lg);
+  background: var(--cn-surface);
+  box-shadow: var(--cn-shadow);
+  padding: var(--cn-space-4);
+  min-width: 0;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cn-space-5, 1.25rem);
+}
+
+@media (max-width: 70rem) {
+  .grid2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.title {
+  margin: 0 0 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  color: var(--cn-text);
+}
+
+.sub {
+  margin: 0 0 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--cn-text-muted);
+}
+
+/* -- regime card -- */
+
+.regime {
+  --tone: var(--cn-neutral, var(--cn-text-muted));
+  border-left: 4px solid var(--tone);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--tone) 12%, transparent), transparent 55%),
+    var(--cn-surface);
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--cn-space-4) var(--cn-space-5, 1.25rem);
+}
+
+@media (max-width: 60rem) {
+  .regime {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.positive {
+  --tone: var(--cn-bullish);
+}
+
+.negative {
+  --tone: var(--cn-bearish);
+}
+
+.mixed {
+  --tone: var(--cn-warning);
+}
+
+.regimeHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.badge {
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  background: var(--tone);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tagline {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--cn-text);
+}
+
+.facts {
+  margin: 0.75rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  font-size: 0.8125rem;
+  color: var(--cn-text-muted);
+}
+
+.facts strong {
+  color: var(--cn-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.expect {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--cn-text);
+}
+
+.sideNote {
+  margin: 0.6rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--cn-text-muted);
+}
+
+.caveat {
+  margin: 0.6rem 0 0;
+  font-size: 0.75rem;
+  color: var(--cn-text-subtle);
+}
+
+/* -- charts -- */
+
+.chart {
+  height: 300px;
+  min-width: 0;
+}
+
+.empty {
+  margin: 0;
+  padding: 2rem 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--cn-text-muted);
+}
+
+/* -- events -- */
+
+.events {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-height: 9rem;
+  overflow-y: auto;
+}
+
+.event {
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--cn-text);
+}
+
+.eventTime {
+  font-family: var(--cn-font-mono);
+  color: var(--cn-text-muted);
+}
+
+.toDown {
+  color: var(--cn-bearish);
+}
+
+.toUp {
+  color: var(--cn-bullish);
+}
+
+/* -- stat rows (expiry, confluence) -- */
+
+.rows {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.rowLabel {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cn-text-muted);
+}
+
+.rowValue {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--cn-text);
+}
+
+.rowValue strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--cn-text-muted);
+}
+
+.up {
+  color: var(--cn-bullish);
+}
+
+.down {
+  color: var(--cn-bearish);
+}
+
+.alert {
+  margin: 0 0 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--cn-radius);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.alertSqueeze {
+  background: color-mix(in srgb, var(--cn-bearish) 14%, transparent);
+  color: var(--cn-bearish);
+}
+
+.alertPin {
+  background: color-mix(in srgb, var(--cn-warning) 16%, transparent);
+  color: var(--cn-text);
+}
+
+.meter {
+  margin-top: 0.3rem;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cn-text) 10%, transparent);
+  overflow: hidden;
+}
+
+.meterFill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cn-accent);
+}
+
+/* -- how to read -- */
+
+.howTo {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--cn-text);
+}
+
+.howToSummary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--cn-text);
+}
+
+.howToBody {
+  margin-top: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cn-space-4) var(--cn-space-5, 1.25rem);
+}
+
+@media (max-width: 60rem) {
+  .howToBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.howToHead {
+  margin: 0 0 0.3rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--cn-text);
+}
+
+.howToList {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  color: var(--cn-text-muted);
+}

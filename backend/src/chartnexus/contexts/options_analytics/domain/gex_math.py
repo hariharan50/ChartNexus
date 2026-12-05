@@ -306,6 +306,63 @@ def net_cross(entries: Sequence[StrikeGex], spot: float) -> float | None:
     return min(crossings, key=lambda level: abs(level - spot))
 
 
+# -- behaviour reads ----------------------------------------------------------
+
+
+def pin_strike(entries: Sequence[StrikeGex]) -> float | None:
+    """The strike holding the most gamma on either side: the pin candidate.
+
+    Sign-blind on purpose. Writers defend a strike in proportion to the gamma
+    they are short there, call or put; on expiry day that is where price gets
+    dragged back to.
+    """
+    busy = [entry for entry in entries if entry.abs > 0.0]
+    if not busy:
+        return None
+    return max(busy, key=lambda entry: entry.abs).strike
+
+
+def net_gex_curve(
+    rows: Iterable[ChainRow],
+    *,
+    levels: Sequence[float],
+    years: float,
+    rate: float = DEFAULT_RISK_FREE_RATE,
+) -> list[tuple[float, float]]:
+    """The book's total net GEX (rupees per 1%) if spot stood at each level.
+
+    The same repricing :func:`zero_gamma` bisects, in money terms: where this
+    curve crosses zero is the flip. Drawing it shows *why* the flip sits where
+    it does, and how steeply exposure changes either side of it.
+    """
+    legs = [row for row in rows if row.iv is not None and row.oi > 0]
+    curve: list[tuple[float, float]] = []
+    for level in levels:
+        total = 0.0
+        for leg in legs:
+            vol = (leg.iv or 0.0) / _IV_PERCENT
+            gamma = bs_gamma(spot=level, strike=leg.strike, years=years, rate=rate, vol=vol)
+            exposure = leg_gex(gamma=gamma, oi=leg.oi, spot=level)
+            total += exposure if leg.is_call else -exposure
+        curve.append((level, total))
+    return curve
+
+
+def gamma_concentration(
+    entries: Sequence[StrikeGex], *, spot: float, step: float, reach: int = 2
+) -> float:
+    """Share (0-1) of all gamma parked within ``reach`` strikes of spot.
+
+    How pinned the book is: on expiry morning ATM gamma swamps the wings and
+    this climbs; a low figure means exposure is spread out and price is free.
+    """
+    total = sum(entry.abs for entry in entries)
+    if total <= 0.0 or step <= 0.0:
+        return 0.0
+    near = sum(entry.abs for entry in entries if abs(entry.strike - spot) <= reach * step + 1e-9)
+    return near / total
+
+
 # -- helpers ----------------------------------------------------------------
 
 

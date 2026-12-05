@@ -35,6 +35,7 @@ export default function GexLevels({ levels, shown, colors }: Props) {
             />
             <span className={s.label}>{level.label}</span>
           </span>
+          <span className={s.role}>{level.role}</span>
 
           {level.strike === null ? (
             <>

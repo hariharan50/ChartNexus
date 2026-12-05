@@ -1,8 +1,7 @@
-/* Four equal cells that fold to two columns before they fold to one — three
-   across would leave a lone orphan on the second row. */
+/* Six equal cells: three across in two rows, folding to two columns, then one. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--cn-space-3);
   margin: var(--cn-space-4) 0 0;
   padding: 0;
@@ -76,4 +75,12 @@
   .grid {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+.role {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cn-text-subtle);
 }

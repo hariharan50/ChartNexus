@@ -54,6 +54,8 @@ export interface GammaExposureInput {
   putColor: string;
   /** Formats an exposure for the axes and the tooltip. */
   formatGex: (value: number) => string;
+  /** Strikes to pick out (the writers view's most defended), drawn in the accent colour. */
+  highlight?: readonly number[];
 }
 
 /** Vertical spacing between stacked marker chips, in pixels. */
@@ -146,7 +148,13 @@ function series(input: GammaExposureInput, theme: ChartTheme) {
       // relative to spot — see the module note.
       data: bars.map((bar) => ({
         value: bar.net,
-        itemStyle: { color: bar.net >= 0 ? callColor : putColor }
+        itemStyle: {
+          color: input.highlight?.includes(bar.strike)
+            ? theme.accent
+            : bar.net >= 0
+              ? callColor
+              : putColor
+        }
       })),
       ...(vertical ? { xAxisIndex: 0 } : { yAxisIndex: 0 }),
       z: 2

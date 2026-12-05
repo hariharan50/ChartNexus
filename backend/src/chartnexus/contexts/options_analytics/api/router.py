@@ -352,7 +352,12 @@ async def gex(
     # The strike filter and the time scrub are both applied on the client, so one
     # entry per tenant/symbol/day serves every reader of that session.
     cache_key = redis.key(
-        "lab:gex", str(principal.tenant_id), symbol, expiry or "near", _day_key(date_)
+        # v2: frames carry the regime, pin, curve and events.
+        "lab:gex:v2",
+        str(principal.tenant_id),
+        symbol,
+        expiry or "near",
+        _day_key(date_),
     )
 
     cached = await redis.client.get(cache_key)

@@ -8,24 +8,36 @@ import IconChart from '$shared/ui/icons/IconChart';
 import IconEye from '$shared/ui/icons/IconEye';
 import IconEyeOff from '$shared/ui/icons/IconEyeOff';
 import { lastTradingDayIST } from '$shared/formatting/ist-clock';
+import ConfluencePanel from './components/ConfluencePanel';
+import ExpiryPanel from './components/ExpiryPanel';
 import GexLevels from './components/GexLevels';
+import GexProfileCurve from './components/GexProfileCurve';
 import GexReadout from './components/GexReadout';
+import HowToRead from './components/HowToRead';
+import insights from './components/Insights.module.css';
+import RegimeCard from './components/RegimeCard';
+import RegimeTimeline from './components/RegimeTimeline';
 import { useSelectedInstrument } from '$contexts/instrument-catalog/selected-instrument';
 import InstrumentPicker from '$shared/ui/InstrumentPicker';
 import ExpiryPicker from '../components/ExpiryPicker';
 import HistoryMode, { type Mode } from '../components/HistoryMode';
 import {
   csvFilename,
+  defendedStrikes,
+  expectedRange,
   fmtGex,
+  fmtStrike,
   frameBars,
   frameLevels,
   getGex,
   gexCsv,
   LAYOUTS,
   readoutRows,
+  SIGN_MODELS,
   STRIKE_FILTERS,
   type GexLayout,
-  type GexView
+  type GexView,
+  type SignModel
 } from './gex-data';
 import {
   clockLabel,
@@ -57,7 +69,9 @@ const LEVEL_SLOT: Record<string, number> = {
   gammaFlip: 1,
   netCross: 2,
   callWall: 3,
-  putWall: 4
+  putWall: 4,
+  pinStrike: 5,
+  maxPain: 6
 };
 
 /**
@@ -69,12 +83,20 @@ const LEVEL_SLOT: Record<string, number> = {
  * crossover are their own hues: neither belongs to a side.
  */
 function levelColors(call: string, put: string): Record<string, string> {
-  return { gammaFlip: '#22d3ee', netCross: '#f59e0b', callWall: call, putWall: put };
+  return {
+    gammaFlip: '#22d3ee',
+    netCross: '#f59e0b',
+    callWall: call,
+    putWall: put,
+    pinStrike: '#a855f7',
+    maxPain: '#ec4899'
+  };
 }
 
 /** Which sidebar toggle governs which levels. */
 const WALL_IDS = ['callWall', 'putWall'];
 const FLIP_IDS = ['gammaFlip', 'netCross'];
+const PIN_IDS = ['pinStrike', 'maxPain'];
 
 export default function GammaExposure() {
   const [symbol, setSymbol] = useSelectedInstrument();
@@ -84,6 +106,9 @@ export default function GammaExposure() {
   const [strikeFilter, setStrikeFilter] = useState<'all' | number>(10);
   const [showWalls, setShowWalls] = useState(false);
   const [showFlip, setShowFlip] = useState(false);
+  const [showPin, setShowPin] = useState(false);
+  // Dealer convention (calls +, puts −) or the India writers view (both sides −).
+  const [signModel, setSignModel] = useState<SignModel>('dealer');
   const [showNet, setShowNet] = useState(true);
   const [showAbs, setShowAbs] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -153,8 +178,15 @@ export default function GammaExposure() {
       inferStep(view.strikes),
       strikeFilter === 'all' ? 0 : strikeFilter
     );
-    return frameBars(view.strikes, frame, new Set(visible));
-  }, [view, frame, strikeFilter]);
+    return frameBars(view.strikes, frame, new Set(visible), signModel);
+  }, [view, frame, strikeFilter, signModel]);
+
+  /** In the writers view, the three strikes writers will defend hardest. */
+  const defended = useMemo(
+    () => (signModel === 'writers' ? defendedStrikes(bars) : []),
+    [bars, signModel]
+  );
+  const range = frame ? expectedRange(frame) : null;
 
   const levels = useMemo(() => frameLevels(frame), [frame]);
 
@@ -163,8 +195,9 @@ export default function GammaExposure() {
     const ids = new Set<string>();
     if (showWalls) for (const id of WALL_IDS) ids.add(id);
     if (showFlip) for (const id of FLIP_IDS) ids.add(id);
+    if (showPin) for (const id of PIN_IDS) ids.add(id);
     return ids;
-  }, [showWalls, showFlip]);
+  }, [showWalls, showFlip, showPin]);
 
   const levelColor = useMemo(() => levelColors(theme.call, theme.put), [theme.call, theme.put]);
 
@@ -192,11 +225,12 @@ export default function GammaExposure() {
           showAbs,
           callColor: theme.call,
           putColor: theme.put,
-          formatGex: fmtGex
+          formatGex: fmtGex,
+          highlight: defended
         },
         theme
       ),
-    [bars, layout, frame, markers, showNet, showAbs, theme]
+    [bars, layout, frame, markers, showNet, showAbs, theme, defended]
   );
 
   // -- hovered strike -------------------------------------------------------
@@ -351,6 +385,27 @@ export default function GammaExposure() {
 
                 <Toggle label="Show Walls" on={showWalls} onChange={setShowWalls} />
                 <Toggle label="Show Flip" on={showFlip} onChange={setShowFlip} />
+                <Toggle label="Show Pin & Max Pain" on={showPin} onChange={setShowPin} />
+
+                <p className={s.subLabel}>Sign model</p>
+                <div className={s.layoutRow}>
+                  {SIGN_MODELS.map((entry) => (
+                    <button
+                      key={entry.value}
+                      type="button"
+                      className={cx(s.seg, signModel === entry.value && s.active)}
+                      aria-pressed={signModel === entry.value}
+                      onClick={() => setSignModel(entry.value)}
+                      title={
+                        entry.value === 'dealer'
+                          ? 'Dealers long calls, short puts: calls positive, puts negative.'
+                          : 'Writers short both sides: every strike negative; the deepest bars are the most defended.'
+                      }
+                    >
+                      {entry.label}
+                    </button>
+                  ))}
+                </div>
               </section>
             </aside>
           ) : (
@@ -367,6 +422,7 @@ export default function GammaExposure() {
 
           {/* RIGHT MAIN */}
           <div className={s.main}>
+            <RegimeCard frame={frame} model={signModel} />
             <section className={cx(s.panel, s.chartPanel)}>
               <div className={s.chartTop}>
                 <h2 className={s.pTitle}>
@@ -454,6 +510,14 @@ export default function GammaExposure() {
               )}
 
               <GexLevels levels={levels} shown={shownIds} colors={levelColor} />
+              <p className={s.range}>
+                {range
+                  ? `Wall range ${fmtStrike(range.low)} – ${fmtStrike(range.high)} (${Math.round(range.width)} pts): spot is ${range.inside ? 'inside, where hedging tends to hold price' : 'outside, past a wall'}.`
+                  : 'No wall range: the book is one-sided.'}
+                {signModel === 'writers' && defended.length
+                  ? ` Most defended strikes (highlighted): ${defended.map(fmtStrike).join(', ')}.`
+                  : ''}
+              </p>
 
               {/* time scrub */}
               <div className={s.sliderRow}>
@@ -513,6 +577,16 @@ export default function GammaExposure() {
                   : `, recorded from ${timeLabel(view.open_ts)}.`}
               </p>
             </section>
+
+            <div className={insights.grid2}>
+              <GexProfileCurve frame={frame} />
+              <RegimeTimeline view={view} current={shownIdx} />
+            </div>
+            <div className={insights.grid2}>
+              <ExpiryPanel view={view} index={shownIdx} />
+              <ConfluencePanel view={view} index={shownIdx} />
+            </div>
+            <HowToRead />
           </div>
         </div>
       ) : null}

@@ -45,12 +45,20 @@ from chartnexus.contexts.options_analytics.application.session import (
 from chartnexus.contexts.options_analytics.domain.gex_math import (
     GexProfile,
     call_wall,
+    gamma_concentration,
     net_cross,
+    net_gex_curve,
+    pin_strike,
     put_wall,
     strike_profile,
     zero_gamma,
 )
-from chartnexus.contexts.options_analytics.domain.oi_math import infer_step
+from chartnexus.contexts.options_analytics.domain.gex_regime import (
+    FlipPoint,
+    flip_crossings,
+    read_regime,
+)
+from chartnexus.contexts.options_analytics.domain.oi_math import infer_step, pcr_oi
 from chartnexus.shared_kernel.types.identifiers import TenantId
 
 _MIN_INTRADAY_SNAPSHOTS = 2
@@ -63,6 +71,13 @@ _CRORE = 1e7
 # below the width of a rendered bar.
 _PLACES = 4
 _YEAR_SECONDS = 365.0 * 24.0 * 3600.0
+_YEAR_MINUTES = 365.0 * 24.0 * 60.0
+# The total-GEX-vs-price curve: this many strike steps either side of spot,
+# one point per step. ±12 steps is ±600 NIFTY points or ±1,200 SENSEX points,
+# inside the ±1,000 / ±3,000 band past which far-OTM IVs turn unreliable.
+_CURVE_STEPS = 12
+# Strikes either side of spot counted as "near" for gamma concentration.
+_CONCENTRATION_REACH = 2
 
 
 class GetGex:
@@ -118,8 +133,9 @@ class GetGex:
 
         frames: list[dict[str, Any]] = []
         quoted = 0.0
+        step = infer_step(axis) if axis else 0.0
         for snap in ordered:
-            frame = _frame(snap, axis=axis, expiry=expiry_date, chain=chain)
+            frame = _frame(snap, axis=axis, expiry=expiry_date, chain=chain, step=step)
             if frame is None:
                 continue
             frames.append(frame[0])
@@ -127,6 +143,11 @@ class GetGex:
 
         if not frames:
             return _empty(symbol, chain, now)
+
+        events = flip_crossings(
+            [FlipPoint(t=f["t"], spot=f["spot"], flip=f["gamma_flip"]) for f in frames]
+        )
+        last_t = attach_utc(ordered[-1].captured_at)
 
         return {
             "instrument_id": symbol,
@@ -145,6 +166,18 @@ class GetGex:
             "strikes": list(axis),
             "t": [frame["t"] for frame in frames],
             "frames": frames,
+            "is_expiry_day": expiry_date is not None
+            and last_t.astimezone(IST).date() == expiry_date,
+            "events": [
+                {
+                    "t": event.t,
+                    "before": event.before,
+                    "after": event.after,
+                    "spot": event.spot,
+                    "flip": event.flip,
+                }
+                for event in events
+            ],
         }
 
     def _axis(self, ordered: list[ChainSnapshot]) -> list[float]:
@@ -174,6 +207,7 @@ def _frame(
     axis: list[float],
     expiry: date | None,
     chain: ProviderChain,
+    step: float = 0.0,
 ) -> tuple[dict[str, Any], GexProfile] | None:
     """One capture's profile, or ``None`` when gamma cannot be placed.
 
@@ -192,6 +226,12 @@ def _frame(
     years = _years_to_expiry(captured, expiry)
     profile = strike_profile(snap.rows, spot=spot, years=years, axis=axis)
     entries = profile.strikes
+    flip = zero_gamma(snap.rows, spot=spot, years=years, axis=axis)
+    regime = read_regime(spot=spot, flip=flip, net_total=profile.net_total)
+    curve_levels = (
+        [spot + step * k for k in range(-_CURVE_STEPS, _CURVE_STEPS + 1)] if step > 0 else []
+    )
+    curve = net_gex_curve(snap.rows, levels=curve_levels, years=years)
 
     return (
         {
@@ -206,8 +246,18 @@ def _frame(
             "put_wall": put_wall(entries),
             # The flip is the re-priced zero-gamma spot, so it needs the raw
             # chain and the year fraction, not the profile priced at today's spot.
-            "gamma_flip": _round_level(zero_gamma(snap.rows, spot=spot, years=years, axis=axis)),
+            "gamma_flip": _round_level(flip),
             "net_cross": _round_level(net_cross(entries, spot)),
+            "pin_strike": pin_strike(entries),
+            "max_pain": snap.max_pain,
+            "pcr": round(pcr_oi(snap.rows), 3) if snap.rows else None,
+            "minutes_to_expiry": round(years * _YEAR_MINUTES, 1) if expiry else None,
+            "atm_concentration": round(
+                gamma_concentration(entries, spot=spot, step=step, reach=_CONCENTRATION_REACH), 4
+            ),
+            "regime": regime.regime.value,
+            "regime_basis": regime.basis,
+            "curve": [[round(level, 2), _crore(value)] for level, value in curve],
         },
         profile,
     )
@@ -234,6 +284,8 @@ def _empty(symbol: str, chain: ProviderChain, now: datetime) -> dict[str, Any]:
         "strikes": [],
         "t": [],
         "frames": [],
+        "is_expiry_day": False,
+        "events": [],
     }
 
 

@@ -270,6 +270,34 @@ class GexFrameResponse(_Schema):
     put_wall: float | None
     gamma_flip: float | None
     net_cross: float | None
+    # -- behaviour reads (defaults so a pre-v2 cached payload still validates) --
+    #: The strike holding the most gamma either side: the pin candidate.
+    pin_strike: float | None = None
+    #: Max pain at this capture, as stored with it.
+    max_pain: float | None = None
+    #: Put/call ratio by open interest at this capture.
+    pcr: float | None = None
+    #: Minutes to the 15:30 IST expiry bell; `None` when the expiry is unknown.
+    minutes_to_expiry: float | None = None
+    #: Share (0-1) of all gamma within two strikes of spot: how pinned the book is.
+    atm_concentration: float = 0.0
+    #: "positive" (range / pinned), "negative" (trending), "mixed" or "unknown".
+    regime: str = "unknown"
+    #: "flip" when read off spot vs the flip, "total" when the total's sign stood in.
+    regime_basis: str = "flip"
+    #: Total net GEX (crore per 1%) if spot stood at each level: `[level, value]`.
+    curve: list[list[float]] = []
+
+
+class GexFlipEvent(_Schema):
+    """A capture at which spot moved to the other side of the gamma flip."""
+
+    t: str
+    #: "above" or "below" the flip, before and after.
+    before: str
+    after: str
+    spot: float
+    flip: float
 
 
 class GexResponse(_Schema):
@@ -294,6 +322,10 @@ class GexResponse(_Schema):
     strikes: list[float]
     t: list[str]
     frames: list[GexFrameResponse]
+    #: The last capture falls on the contract's expiry day.
+    is_expiry_day: bool = False
+    #: The session's flip crossings, oldest first.
+    events: list[GexFlipEvent] = []
 
     @classmethod
     def of(cls, payload: dict[str, Any]) -> GexResponse:
