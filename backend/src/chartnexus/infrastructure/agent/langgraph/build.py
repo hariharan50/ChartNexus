@@ -19,7 +19,10 @@ from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from chartnexus.contexts.copilot.application.ports import AgentPort
+from chartnexus.infrastructure.agent.langgraph.market_liveness import has_live_market_data
 from chartnexus.infrastructure.agent.langgraph.user_llm import build_user_chat_model
+
+__all__ = ["has_live_market_data"]
 from chartnexus.shared_kernel.types.identifiers import UserId
 
 

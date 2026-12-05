@@ -2,6 +2,11 @@
 
 export type Mme100Availability = {
   available: boolean;
+  /**
+   * False when the user's own broker isn't live (none connected, or the Kite
+   * login lapsed at 06:00 IST): MME100 won't analyse simulated prices. Absent from an older server = live.
+   */
+  live_data?: boolean;
 };
 
 export type Mme100Enrollment = {

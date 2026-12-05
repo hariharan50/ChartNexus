@@ -2,6 +2,11 @@
 
 export type HuginAvailability = {
   available: boolean;
+  /**
+   * False when the user's own broker isn't live (none connected, or the Kite
+   * login lapsed at 06:00 IST): HUGIN pauses its hourly reads and makes no calls. Absent from an older server = live.
+   */
+  live_data?: boolean;
 };
 
 export type HuginEnrollment = {

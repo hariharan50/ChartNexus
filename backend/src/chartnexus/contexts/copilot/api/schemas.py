@@ -31,3 +31,6 @@ class AvailabilityResponse(_Schema):
     #: False when no model is configured — the console tab shows a notice instead
     #: of the chat. The AI Console is LLM-only; there is no keyless fallback.
     available: bool
+    #: False when the user's own broker isn't live (none connected, or the Kite
+    #: login lapsed): the agent won't answer on simulated prices.
+    live_data: bool = True

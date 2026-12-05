@@ -90,6 +90,18 @@ async def _run_tick(
     persisted = 0
     graded = 0
     for tenant in tenants[:max_tenants]:
+        # No live broker (none connected, or the Kite login lapsed at 06:00 IST):
+        # skip, so simulated prices never become observations or lessons.
+        try:
+            live = await services.market_live(tenant.tenant_id)
+        except Exception as exc:
+            log.warning(
+                "hugin_liveness_check_failed", tenant_id=str(tenant.tenant_id), error=repr(exc)
+            )
+            continue
+        if not live:
+            log.info("hugin_tenant_skipped_not_live", tenant_id=str(tenant.tenant_id))
+            continue
         try:
             reflector = await services.reflector_for(tenant.owner_user_id)
         except Exception as exc:

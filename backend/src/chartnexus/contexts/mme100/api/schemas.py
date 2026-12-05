@@ -32,6 +32,9 @@ class AvailabilityResponse(_Schema):
     #: False when no model is configured — the MME100 tab shows a notice instead of
     #: the chat. MME100 is LLM-only; there is no keyless fallback.
     available: bool
+    #: False when the user's own broker isn't live (none connected, or the Kite
+    #: login lapsed): MME100 won't analyse simulated prices.
+    live_data: bool = True
 
 
 class EnrollmentResponse(_Schema):

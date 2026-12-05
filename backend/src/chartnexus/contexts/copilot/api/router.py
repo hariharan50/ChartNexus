@@ -63,7 +63,7 @@ InstrumentParam = Annotated[
 )
 async def availability(principal: CurrentPrincipal, services: Services) -> AvailabilityResponse:
     _ = principal
-    return AvailabilityResponse(available=services.agent.available)
+    return AvailabilityResponse(available=services.agent.available, live_data=services.live_data)
 
 
 @router.post(
@@ -86,6 +86,7 @@ async def ask(
     body: AskRequest,
 ) -> AskResponse:
     _require_available(services)
+    _require_live(services)
     symbol = instrument_id.strip().upper()
     answer = await services.agent(principal.tenant_id, symbol, body.question)
     return AskResponse.of(answer)
@@ -112,6 +113,14 @@ async def ask_stream(
 ) -> StreamingResponse:
     _require_available(services)
     symbol = instrument_id.strip().upper()
+    if not services.live_data:
+        # No live broker: answer with one error frame instead of reading the
+        # simulated feed (and spending the user's LLM tokens on it).
+        return StreamingResponse(
+            _not_live_events(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
     return StreamingResponse(
         _events(principal, services, symbol, body),
         media_type="text/event-stream",
@@ -125,6 +134,23 @@ def _require_available(services: CopilotServices) -> None:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="The AI Console is unavailable — no language model is configured.",
         )
+
+
+#: Said instead of an answer when the user's broker isn't live.
+NOT_LIVE_MESSAGE = (
+    "No live market data: your Kite or FYERS broker isn't connected (a Kite login "
+    "also lapses at 06:00 IST every day). I won't read simulated prices: the levels would "
+    "look real but aren't. Connect your broker in Settings → Broker, then ask again."
+)
+
+
+def _require_live(services: CopilotServices) -> None:
+    if not services.live_data:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=NOT_LIVE_MESSAGE)
+
+
+async def _not_live_events() -> AsyncIterator[str]:
+    yield _frame({"type": "error", "message": NOT_LIVE_MESSAGE})
 
 
 async def _events(

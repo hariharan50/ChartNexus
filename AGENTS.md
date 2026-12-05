@@ -113,6 +113,12 @@ cd backend  && uv run alembic check                                 # models vs 
   still assumes 8/s and 100k/day and has no per-minute guard. See open items.
 - Every payload carries `provenance.source` (`live` / `mock` / …). Production refuses
   `CN_BROKER_PROVIDER=mock`.
+- **The AI agents never read mock prices.** Hella, STRYX, HUGIN and MME100 answer only
+  when the caller's own broker is live (`infrastructure/agent/langgraph/market_liveness.py`,
+  `TenantProviderResolver.is_live`). Otherwise availability reports `live_data: false`,
+  ask/stream endpoints return a "connect your broker" message (409 or one SSE error
+  frame) without calling the LLM, and the HUGIN hourly and MME100 morning loops skip
+  that tenant. The Daily Report PDF is not gated (it labels mock data itself).
 - The option-chain archive never mixes real and simulated data for one symbol-day. Live
   data arriving after mock purges that day's mock frames; mock after live is skipped.
 

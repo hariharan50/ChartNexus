@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { streamHuginChat } from '$contexts/hugin/api';
 import {
@@ -34,6 +34,9 @@ export default function HuginConsole() {
   // memory. And it is off by default — it only runs once turned on in Settings.
   const noKey = availability.data?.available === false;
   const off = enrollment.data?.enabled === false;
+  // No live broker: HUGIN skips its hourly reads and makes no calls or chat on
+  // simulated prices. Its stored memory stays readable.
+  const notLive = availability.data?.live_data === false;
 
   const viewButtons = (
     <div className={s.viewTabs} role="tablist" aria-label="HUGIN view">
@@ -104,14 +107,39 @@ export default function HuginConsole() {
               the hourly memory.
             </p>
           </div>
-        ) : view === 'agent' ? (
-          <AgentPanel key={instrument.symbol} symbol={instrument.symbol} />
-        ) : view === 'calls' ? (
-          <CallsPanel key={instrument.symbol} symbol={instrument.symbol} />
         ) : (
-          <DashboardPanel key={instrument.symbol} symbol={instrument.symbol} />
+          <>
+            {notLive ? (
+              <NotLiveNotice>
+                HUGIN is paused: it doesn&apos;t record hourly reads, make calls or chat on
+                simulated prices. What it already learned stays below.
+              </NotLiveNotice>
+            ) : null}
+            {view === 'agent' ? (
+              notLive ? null : (
+                <AgentPanel key={instrument.symbol} symbol={instrument.symbol} />
+              )
+            ) : view === 'calls' ? (
+              <CallsPanel key={instrument.symbol} symbol={instrument.symbol} canCall={!notLive} />
+            ) : (
+              <DashboardPanel key={instrument.symbol} symbol={instrument.symbol} />
+            )}
+          </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Why the agent is paused without a live broker, and where to fix it. */
+function NotLiveNotice({ children }: { children: ReactNode }) {
+  return (
+    <div className={cx(s.panel, s.notice)} role="status">
+      <div className={s.noticeTitle}>Connect your broker for live data</div>
+      <p className={s.noticeBody}>
+        {children} Your Kite or FYERS broker isn&apos;t connected, or the Kite login lapsed at 06:00
+        IST. Connect in <Link to="/settings/broker">Settings → Broker</Link>, then come back.
+      </p>
     </div>
   );
 }
@@ -490,7 +518,7 @@ function TrendChip({ trend }: { trend: Trend }) {
   );
 }
 
-function CallsPanel({ symbol }: { symbol: string }) {
+function CallsPanel({ symbol, canCall }: { symbol: string; canCall: boolean }) {
   const calls = useHuginCallsQuery(symbol);
   const generate = useGenerateHuginCallMutation(symbol);
   const rows = calls.data?.calls ?? [];
@@ -502,7 +530,8 @@ function CallsPanel({ symbol }: { symbol: string }) {
         <button
           type="button"
           className={s.getCall}
-          disabled={generate.isPending}
+          disabled={generate.isPending || !canCall}
+          title={canCall ? undefined : 'Connect your broker for live data first'}
           onClick={() => generate.mutate()}
         >
           {generate.isPending ? 'Thinking…' : 'Get a call'}

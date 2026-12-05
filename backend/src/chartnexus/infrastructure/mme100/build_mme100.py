@@ -34,6 +34,10 @@ from chartnexus.contexts.mme100.application.ports import (
     SessionStorePort,
     TenantDirectoryPort,
 )
+from chartnexus.infrastructure.agent.langgraph.market_liveness import (
+    has_live_market_data,
+    has_live_market_data_from,
+)
 from chartnexus.infrastructure.agent.langgraph.user_llm import build_user_chat_model
 from chartnexus.infrastructure.mme100.redis_session_store import Mme100RedisSessionStore
 from chartnexus.infrastructure.mme100.tenant_directory import SqlAlchemyMme100TenantDirectory
@@ -56,6 +60,8 @@ class Mme100Services:
     briefing: BriefingStorePort
     get_enrollment: GetMme100Enrollment
     set_enrollment: SetMme100Enrollment
+    #: False when the tenant's broker isn't live: market reads would be simulated.
+    live_data: bool
 
 
 async def build_mme100_services(
@@ -73,6 +79,7 @@ async def build_mme100_services(
         briefing=SqlAlchemyMme100BriefingRepository(container.database),
         get_enrollment=GetMme100Enrollment(enrollment),
         set_enrollment=SetMme100Enrollment(enrollment),
+        live_data=await has_live_market_data(request, session, tenant_id),
     )
 
 
@@ -154,3 +161,10 @@ def build_mme100_directory(container: Any) -> TenantDirectoryPort:
 
 def build_mme100_briefing_store(container: Any) -> BriefingStorePort:
     return SqlAlchemyMme100BriefingRepository(container.database)
+
+
+async def tenant_has_live_market_data(
+    container: Any, session: AsyncSession, tenant_id: TenantId
+) -> bool:
+    """Whether the morning briefing may run for this tenant: no briefing on mock prices."""
+    return await has_live_market_data_from(container, session, tenant_id)

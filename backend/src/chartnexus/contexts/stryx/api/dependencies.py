@@ -17,7 +17,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from chartnexus.contexts.stryx.application.ports import SessionStorePort, TradeJournalPort
 from chartnexus.contexts.stryx.application.stryx_service import StryxService
-from chartnexus.infrastructure.agent.langgraph.build_stryx import build_stryx_agent
+from chartnexus.infrastructure.agent.langgraph.build_stryx import (
+    build_stryx_agent,
+    has_live_market_data,
+)
 from chartnexus.infrastructure.persistence.postgresql.repositories.stryx.call_repository import (
     SqlAlchemyStryxCallRepository,
 )
@@ -34,6 +37,8 @@ class StryxServices:
     agent: StryxService
     sessions: SessionStorePort
     journal: TradeJournalPort
+    #: False when the tenant's broker isn't live: market reads would be simulated.
+    live_data: bool
 
 
 async def build_stryx_services(
@@ -51,6 +56,7 @@ async def build_stryx_services(
         agent=StryxService(agent=agent, journal=journal),
         sessions=sessions,
         journal=journal,
+        live_data=await has_live_market_data(request, session, principal.tenant_id),
     )
 
 

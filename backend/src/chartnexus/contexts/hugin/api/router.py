@@ -20,7 +20,7 @@ from collections.abc import AsyncIterator
 from dataclasses import replace
 from typing import Annotated
 
-from fastapi import APIRouter, Path, Query, Response, status
+from fastapi import APIRouter, HTTPException, Path, Query, Response, status
 from fastapi.responses import StreamingResponse
 
 from chartnexus.contexts.hugin.api.dependencies import CallServices, ChatServices, Services
@@ -62,7 +62,7 @@ InstrumentParam = Annotated[
 )
 async def availability(principal: CurrentPrincipal, services: Services) -> AvailabilityResponse:
     _ = principal
-    return AvailabilityResponse(available=services.available)
+    return AvailabilityResponse(available=services.available, live_data=services.live_data)
 
 
 @router.get(
@@ -178,6 +178,8 @@ async def make_call(
 ) -> CallResponse:
     if not services.generate.available:
         raise _unavailable()
+    if not services.live_data:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=NOT_LIVE_MESSAGE)
     symbol = instrument_id.strip().upper()
     call = await services.generate(principal.tenant_id, symbol)
     return CallResponse.of(call)
@@ -218,6 +220,13 @@ async def ask_stream(
     if not services.ask.available:
         raise _unavailable()
     symbol = instrument_id.strip().upper()
+    if not services.live_data:
+        # No live broker: one error frame instead of an answer.
+        return StreamingResponse(
+            _not_live_events(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
     return StreamingResponse(
         _events(principal, services, symbol, body),
         media_type="text/event-stream",
@@ -225,9 +234,19 @@ async def ask_stream(
     )
 
 
-def _unavailable() -> Exception:
-    from fastapi import HTTPException  # noqa: PLC0415
+#: Said instead of an answer or a call when the user's broker isn't live.
+NOT_LIVE_MESSAGE = (
+    "No live market data: your Kite or FYERS broker isn't connected (a Kite login "
+    "also lapses at 06:00 IST every day). HUGIN pauses its hourly reads and makes no "
+    "calls on simulated prices. Connect your broker in Settings → Broker, then ask again."
+)
 
+
+async def _not_live_events() -> AsyncIterator[str]:
+    yield _frame({"type": "error", "message": NOT_LIVE_MESSAGE})
+
+
+def _unavailable() -> Exception:
     return HTTPException(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         detail="HUGIN chat is unavailable — no language model is configured.",

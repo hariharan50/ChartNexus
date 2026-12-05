@@ -37,6 +37,9 @@ class AvailabilityResponse(_Schema):
     #: notice instead of the memory panels. HUGIN produces memory only for tenants
     #: whose owner has a key.
     available: bool
+    #: False when the user's own broker isn't live: HUGIN pauses its hourly reads
+    #: and makes no calls on simulated prices.
+    live_data: bool = True
 
 
 class EnrollmentResponse(_Schema):

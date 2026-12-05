@@ -34,6 +34,7 @@ from chartnexus.infrastructure.mme100.build_mme100 import (
     build_mme100_briefing_store,
     build_mme100_directory,
     build_mme100_worker_agent,
+    tenant_has_live_market_data,
 )
 from chartnexus.infrastructure.observability.structured_logging import get_logger
 
@@ -107,6 +108,11 @@ async def _run_tick(
             # calls tools ad hoc across all instruments, so the session must stay
             # open for the entire run (write-through caches persist on commit).
             async with container.database.session() as session:
+                # No live broker (none connected, or the Kite login lapsed at
+                # 06:00 IST): skip rather than brief the user on simulated prices.
+                if not await tenant_has_live_market_data(container, session, tenant.tenant_id):
+                    log.info("mme100_tenant_skipped_not_live", tenant_id=str(tenant.tenant_id))
+                    continue
                 agent = await build_mme100_worker_agent(container, session, tenant.owner_user_id)
                 if not agent.available:
                     continue

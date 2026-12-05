@@ -36,6 +36,9 @@ export default function Mme100Agent() {
   // MME100 is LLM-only: with no key configured, show a notice instead of a chat
   // that could only ever fail.
   const disabled = availability.data?.available === false;
+  // No live broker: no analysis on simulated prices (the morning briefing is
+  // skipped too). Today's stored briefing and the PDF report stay available.
+  const notLive = availability.data?.live_data === false;
 
   return (
     <div className={s.page}>
@@ -68,14 +71,34 @@ export default function Mme100Agent() {
           <>
             <ReportDownload symbol={instrument.symbol} />
             <BriefingCard />
-            <ChatPanel
-              key={`${userId}:${instrument.symbol}`}
-              userId={userId}
-              symbol={instrument.symbol}
-            />
+            {notLive ? (
+              <NotLiveNotice>
+                MME100 won&apos;t analyse simulated prices, and its morning briefing is skipped
+                until your broker is live.
+              </NotLiveNotice>
+            ) : (
+              <ChatPanel
+                key={`${userId}:${instrument.symbol}`}
+                userId={userId}
+                symbol={instrument.symbol}
+              />
+            )}
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Why the agent is paused without a live broker, and where to fix it. */
+function NotLiveNotice({ children }: { children: ReactNode }) {
+  return (
+    <div className={cx(s.panel, s.notice)} role="status">
+      <div className={s.noticeTitle}>Connect your broker for live data</div>
+      <p className={s.noticeBody}>
+        {children} Your Kite or FYERS broker isn&apos;t connected, or the Kite login lapsed at 06:00
+        IST. Connect in <Link to="/settings/broker">Settings → Broker</Link>, then come back.
+      </p>
     </div>
   );
 }

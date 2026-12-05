@@ -40,6 +40,10 @@ from chartnexus.contexts.hugin.application.ports import (
     SessionStorePort,
     TenantDirectoryPort,
 )
+from chartnexus.infrastructure.agent.langgraph.market_liveness import (
+    has_live_market_data,
+    has_live_market_data_from,
+)
 from chartnexus.infrastructure.agent.langgraph.user_llm import build_user_chat_model
 from chartnexus.infrastructure.hugin.market_reader import ToolMarketReader
 from chartnexus.infrastructure.hugin.redis_session_store import HuginRedisSessionStore
@@ -75,10 +79,12 @@ class HuginReadServices:
     #: The per-tenant opt-in read/write use cases behind the Settings toggle.
     get_enrollment: GetHuginEnrollment
     set_enrollment: SetHuginEnrollment
+    #: False when the tenant's broker isn't live: HUGIN neither observes nor calls.
+    live_data: bool
 
 
 async def build_hugin_read_services(
-    request: Request, session: AsyncSession, user_id: UserId
+    request: Request, session: AsyncSession, user_id: UserId, tenant_id: TenantId
 ) -> HuginReadServices:
     container = get_container(request)
     store = SqlAlchemyHuginMemoryRepository(container.database)
@@ -91,6 +97,7 @@ async def build_hugin_read_services(
         available=available,
         get_enrollment=GetHuginEnrollment(enrollment),
         set_enrollment=SetHuginEnrollment(enrollment),
+        live_data=await has_live_market_data(request, session, tenant_id),
     )
 
 
@@ -133,6 +140,9 @@ class HuginCycleServices:
     store: MemoryStorePort
     reflector_for: Callable[[UserId], Awaitable[ReflectorPort]]
     lessons_top_k: int
+    #: Whether a tenant's own broker is live. A tenant that isn't is skipped, so
+    #: simulated prices never enter HUGIN's memory as observations.
+    market_live: Callable[[TenantId], Awaitable[bool]]
 
 
 def build_hugin_cycle(container: Any) -> HuginCycleServices:
@@ -144,12 +154,17 @@ def build_hugin_cycle(container: Any) -> HuginCycleServices:
         async with container.database.read_session() as session:
             return await build_hugin_reflector(container, session, user_id)
 
+    async def market_live(tenant_id: TenantId) -> bool:
+        async with container.database.read_session() as session:
+            return await has_live_market_data_from(container, session, tenant_id)
+
     return HuginCycleServices(
         directory=SqlAlchemyTenantDirectory(container.database),
         market=ToolMarketReader(container),
         store=SqlAlchemyHuginMemoryRepository(container.database),
         reflector_for=reflector_for,
         lessons_top_k=container.settings.hugin.lessons_top_k,
+        market_live=market_live,
     )
 
 
@@ -159,6 +174,8 @@ class HuginChatServices:
 
     ask: AskHugin
     sessions: SessionStorePort
+    #: False when the tenant's broker isn't live.
+    live_data: bool
 
 
 async def build_hugin_chat_services(
@@ -174,7 +191,8 @@ async def build_hugin_chat_services(
         history_days=_CHAT_HISTORY_DAYS,
     )
     sessions = HuginRedisSessionStore(container.redis, tenant_id)
-    return HuginChatServices(ask=ask, sessions=sessions)
+    live = await has_live_market_data(request, session, tenant_id)
+    return HuginChatServices(ask=ask, sessions=sessions, live_data=live)
 
 
 async def _build_chat_agent(container: Any, session: AsyncSession, user_id: UserId) -> ChatPort:
@@ -199,10 +217,12 @@ class HuginCallServices:
 
     generate: GenerateHuginCall
     recent: GetHuginCalls
+    #: False when the tenant's broker isn't live: no new call.
+    live_data: bool
 
 
 async def build_hugin_call_services(
-    request: Request, session: AsyncSession, user_id: UserId
+    request: Request, session: AsyncSession, user_id: UserId, tenant_id: TenantId
 ) -> HuginCallServices:
     container = get_container(request)
     generator = await _build_caller(container, session, user_id)
@@ -215,7 +235,11 @@ async def build_hugin_call_services(
         lessons_top_k=container.settings.hugin.lessons_top_k,
         history_days=_CHAT_HISTORY_DAYS,
     )
-    return HuginCallServices(generate=generate, recent=GetHuginCalls(calls, limit=_CALLS_LIMIT))
+    return HuginCallServices(
+        generate=generate,
+        recent=GetHuginCalls(calls, limit=_CALLS_LIMIT),
+        live_data=await has_live_market_data(request, session, tenant_id),
+    )
 
 
 async def _build_caller(

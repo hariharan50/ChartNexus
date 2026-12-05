@@ -31,7 +31,7 @@ async def build_hugin_services(
     principal: CurrentPrincipal,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> HuginReadServices:
-    return await build_hugin_read_services(request, session, principal.user_id)
+    return await build_hugin_read_services(request, session, principal.user_id, principal.tenant_id)
 
 
 Services = Annotated[HuginReadServices, Depends(build_hugin_services)]
@@ -53,7 +53,7 @@ async def build_hugin_calls(
     principal: CurrentPrincipal,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> HuginCallServices:
-    return await build_hugin_call_services(request, session, principal.user_id)
+    return await build_hugin_call_services(request, session, principal.user_id, principal.tenant_id)
 
 
 CallServices = Annotated[HuginCallServices, Depends(build_hugin_calls)]
