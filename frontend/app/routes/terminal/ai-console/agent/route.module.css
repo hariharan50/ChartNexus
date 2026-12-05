@@ -1,392 +1,250 @@
-/* AI Analysis Agent — the standalone Hella chat. Built entirely on the shared
-   --mc tokens so it adapts to light and dark alongside the rest of the terminal.
-   The top bar lives in ../components/ConsoleHeader.module.css. */
+/* Hella: a two-column chat app filling the terminal's content area (which is
+   `position: relative`, see ../../layout.module.css `.content`). */
 
-.page {
-  padding: var(--cn-space-6);
+.app {
+  position: absolute;
+  inset: 0;
   display: flex;
-  flex-direction: column;
-  gap: var(--cn-space-5, 1.25rem);
-}
-
-/* Bubbles cap at 88% of the panel, so an unbounded panel reads badly on a wide
-   monitor. Centre the conversation and let it grow in measured steps on larger
-   monitors rather than stretching edge to edge. */
-.wrap {
-  width: 100%;
-  max-width: 980px;
-  margin: 0 auto;
-}
-
-@media (min-width: 100rem) {
-  .wrap {
-    max-width: 1160px;
-  }
-}
-
-@media (min-width: 130rem) {
-  .wrap {
-    max-width: 1320px;
-  }
-}
-
-.panel {
-  position: relative;
-  border: 1px solid var(--cn-border);
-  border-radius: var(--cn-radius-lg);
-  background: linear-gradient(
-    180deg,
-    var(--cn-surface-raised, var(--cn-surface)),
-    var(--cn-surface)
-  );
-  box-shadow: var(--cn-shadow);
-  padding: var(--cn-space-4);
+  min-height: 0;
   overflow: hidden;
+  background: var(--cn-bg);
 }
 
-/* -- Offline notice (no LLM configured) ------------------------------------ */
-.notice {
-  text-align: center;
-  padding: var(--cn-space-6) var(--cn-space-5);
+.scrim {
+  display: none;
 }
 
-.noticeTitle {
-  font-size: var(--cn-text-base, 1rem);
-  font-weight: 700;
-  color: var(--cn-text);
-  margin-bottom: var(--cn-space-2);
-}
-
-.noticeBody {
-  margin: 0 auto;
-  max-width: 52ch;
-  font-size: var(--cn-text-sm);
-  color: var(--cn-text-muted);
-  line-height: 1.6;
-}
-
-.noticeBody code {
-  font-family: var(--cn-font-mono, ui-monospace, monospace);
-  font-size: 0.85em;
-  background: var(--cn-surface);
-  border: 1px solid var(--cn-border);
-  border-radius: 4px;
-  padding: 1px 5px;
-}
-
-/* -- Chat ------------------------------------------------------------------ */
-.chat {
+.main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  /* Fill the viewport below the header instead of the old fixed 460px, which
-     only made sense inside the two-column console grid. */
-  min-height: clamp(460px, calc(100vh - 240px), 820px);
+  min-height: 0;
 }
 
-.chatHead {
+.topbar {
   display: flex;
   align-items: center;
-  gap: var(--cn-space-3);
-  padding-bottom: var(--cn-space-3);
-  margin-bottom: var(--cn-space-3);
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0.5rem 1.25rem;
   border-bottom: 1px solid var(--cn-border);
 }
 
-.avatar {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  flex: none;
-  border-radius: 50%;
-  color: #fff;
-  font-weight: 800;
-  background: linear-gradient(140deg, var(--cn-accent, #6366f1), #a855f7);
-  box-shadow: 0 4px 14px -5px var(--cn-accent, #6366f1);
-}
-
-.chatName {
-  font-size: var(--cn-text-sm);
-  font-weight: 700;
-  color: var(--cn-text);
-}
-
-.chatSub {
-  font-size: var(--cn-text-xs);
-  color: var(--cn-text-muted);
-}
-
-.messages {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--cn-space-3);
-  overflow-y: auto;
-  padding-right: 4px;
-  margin-bottom: var(--cn-space-3);
-}
-
-.empty {
-  font-size: var(--cn-text-sm);
-  color: var(--cn-text-muted);
-  line-height: 1.55;
-  background: var(--cn-surface);
-  border: 1px solid var(--cn-border);
-  border-radius: var(--cn-radius);
-  padding: var(--cn-space-3);
-  margin: 0;
-}
-
-.bubble {
-  max-width: 88%;
-  padding: 11px 14px;
-  border-radius: 14px;
-  font-size: 1rem;
-  line-height: 1.6;
-}
-
-.bubble.user {
-  align-self: flex-end;
-  border-bottom-right-radius: 4px;
-  background: linear-gradient(135deg, var(--cn-accent, #6366f1), #8b5cf6);
-  color: #fff;
-}
-
-.bubble.agent {
-  align-self: flex-start;
-  border-bottom-left-radius: 4px;
-  background: var(--cn-surface);
-  border: 1px solid var(--cn-border);
-  color: var(--cn-text-base, var(--cn-text));
-}
-
-.bubble.thinking {
-  color: var(--cn-text-muted);
-  animation: global(cn-pulse) var(--cn-duration-pulse) ease-in-out infinite;
-}
-
-.author {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--cn-accent, #6366f1);
-  margin-bottom: 3px;
-}
-
-.bubbleText {
-  white-space: pre-wrap;
-}
-
-/* -- rich text (Hella's markdown-ish replies) ------------------------------ */
-.mdP {
-  margin: 0 0 0.55em;
-  white-space: pre-wrap;
-}
-
-.mdP:last-child {
-  margin-bottom: 0;
-}
-
-.mdStrong {
-  font-weight: 700;
-  color: var(--cn-text);
-}
-
-.mdCode {
-  font-family: var(--cn-font-mono, ui-monospace, monospace);
-  font-size: 0.9em;
-  background: var(--cn-surface-raised, var(--cn-surface));
-  border: 1px solid var(--cn-border);
-  border-radius: 4px;
-  padding: 1px 5px;
-}
-
-.mdUl {
-  margin: 0.2em 0 0.55em;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.mdUl:last-child {
-  margin-bottom: 0;
-}
-
-.mdLi {
-  position: relative;
-  padding-left: 1.2em;
-}
-
-/* A small accent marker instead of a bare disc — cleaner in the chat surface. */
-.mdLi::before {
-  content: '▸';
-  position: absolute;
-  left: 0.1em;
-  color: var(--cn-accent, #cf5a30);
-  font-size: 0.9em;
-  line-height: 1.5;
-}
-
-.msgMeta {
-  font-size: 10px;
-  color: var(--cn-text-subtle);
-  margin-top: 5px;
-}
-
-/* -- Skills (what the planner chose this turn) ----------------------------- */
-.skills {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-
-.skillsLabel {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--cn-text-subtle);
-}
-
-.skillChip {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--cn-accent, #6366f1);
-  background: color-mix(in srgb, var(--cn-accent, #6366f1) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--cn-accent, #6366f1) 35%, transparent);
-  border-radius: 999px;
-  padding: 2px 9px;
-}
-
-/* -- Tool activity --------------------------------------------------------- */
-/* Chips that show what Hella is doing while she reasons over her tools. They
-   sit inside the agent bubble, above the text she streams once the tools have
-   returned. */
-.tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-
-.toolChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--cn-text-muted);
-  background: var(--cn-surface-raised, var(--cn-surface));
-  border: 1px solid var(--cn-border);
-  border-radius: 999px;
-  padding: 3px 9px;
-}
-
-.toolChip.done {
-  color: var(--cn-text-subtle);
-}
-
-.toolDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--cn-accent, #6366f1);
-}
-
-.toolChip:not(.done) .toolDot {
-  animation: global(cn-pulse) var(--cn-duration-pulse) ease-in-out infinite;
-}
-
-.toolChip.done .toolDot {
-  background: var(--cn-positive, #22c55e);
-  animation: none;
-}
-
-/* The blinking caret trailing the text as it streams in. */
-.caret {
-  display: inline-block;
-  width: 2px;
-  height: 1em;
-  margin-left: 1px;
-  vertical-align: text-bottom;
-  background: var(--cn-accent, #6366f1);
-  animation: global(cn-pulse) var(--cn-duration-pulse) ease-in-out infinite;
-}
-
-.suggestions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: var(--cn-space-3);
-}
-
-.suggestion {
-  border: 1px solid var(--cn-border);
-  border-radius: 999px;
-  background: var(--cn-surface);
-  color: var(--cn-text-muted);
-  font-size: var(--cn-text-xs);
-  padding: 6px 12px;
-  cursor: pointer;
-  transition:
-    color var(--dur-xquick) var(--ease-standard),
-    border-color var(--dur-xquick) var(--ease-standard);
-}
-
-@media (hover: hover) {
-  .suggestion:hover {
-    color: var(--cn-accent, #6366f1);
-    border-color: var(--cn-accent, #6366f1);
-  }
-}
-
-.composer {
-  display: flex;
-  gap: var(--cn-space-2);
-}
-
-.input {
-  flex: 1;
-  height: var(--cn-control-h);
-  padding: 0 var(--cn-space-3);
-  border: 1px solid var(--cn-border);
-  border-radius: var(--cn-radius);
-  background: var(--cn-surface);
-  color: var(--cn-text);
-  font-size: var(--cn-text-sm);
-  transition: border-color var(--dur-xquick) var(--ease-standard);
-}
-
-.input:focus {
-  outline: none;
-  border-color: var(--cn-accent, #6366f1);
-}
-
-.send {
-  height: var(--cn-control-h);
-  padding: 0 var(--cn-space-4);
+.menu {
+  display: none;
+  width: 2rem;
+  height: 2rem;
   border: 0;
   border-radius: var(--cn-radius);
-  background: linear-gradient(135deg, var(--cn-accent, #6366f1), #8b5cf6);
-  color: #fff;
+  background: transparent;
+  color: var(--cn-text);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.title {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  color: var(--cn-text);
+}
+
+.tag {
+  flex-shrink: 0;
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--cn-text) 8%, transparent);
+  font-size: 0.6875rem;
   font-weight: 700;
-  font-size: var(--cn-text-sm);
+  letter-spacing: 0.04em;
+  color: var(--cn-text-muted);
+}
+
+.topSpacer {
+  flex: 1;
+}
+
+.topSub {
+  font-size: 0.75rem;
+  color: var(--cn-text-subtle);
+}
+
+.topNew {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--cn-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cn-text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.topNew:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--cn-text) 7%, transparent);
+}
+
+.topNew:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* -- Empty state: greeting with the composer centred ------------------------ */
+
+.empty {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2rem 1.25rem;
+  text-align: center;
+}
+
+.bigMark {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--cn-accent), var(--cn-brand, var(--cn-accent)));
+  color: var(--cn-on-accent, #fff);
+  font-size: 1.35rem;
+  font-weight: 700;
+  box-shadow: 0 10px 30px -12px var(--cn-accent);
+}
+
+.greeting {
+  margin: 0.25rem 0 0;
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--cn-text);
+}
+
+.emptyText {
+  margin: 0;
+  max-width: 34rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--cn-text-muted);
+}
+
+.emptyComposer {
+  width: 100%;
+  max-width: 42rem;
+  margin-top: 0.75rem;
+  text-align: left;
+}
+
+.starters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  max-width: 42rem;
+}
+
+.starter {
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--cn-border);
+  border-radius: 999px;
+  background: var(--cn-surface);
+  color: var(--cn-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
   cursor: pointer;
   transition:
-    opacity var(--dur-quick) var(--ease-standard),
-    transform var(--dur-quick) var(--ease-standard);
+    color var(--cn-duration-fast) var(--cn-ease),
+    border-color var(--cn-duration-fast) var(--cn-ease);
 }
 
-@media (hover: hover) {
-  .send:hover:not(:disabled) {
-    transform: translateY(-1px);
-  }
+.starter:hover:not(:disabled) {
+  color: var(--cn-text);
+  border-color: var(--cn-accent);
 }
 
-.send:disabled {
-  opacity: 0.45;
+.starter:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* -- Conversation chrome --------------------------------------------------- */
+
+.dock {
+  padding: 0 1.25rem 0.25rem;
+}
+
+.dockInner {
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.readOnly {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px dashed var(--cn-border-strong, var(--cn-border));
+  border-radius: var(--cn-radius-lg);
+  background: var(--cn-surface);
+}
+
+.readOnlyText {
+  margin: 0;
+  flex: 1 1 18rem;
+  font-size: 0.8125rem;
+  color: var(--cn-text-muted);
+}
+
+.readOnlyBtn {
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cn-accent);
+  color: var(--cn-on-accent, #fff);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.disclaimer {
+  margin: 0;
+  padding: 0.4rem 1.25rem 0.7rem;
+  text-align: center;
+  font-size: 0.6875rem;
+  color: var(--cn-text-subtle);
+}
+
+@media (max-width: 56rem) {
+  .menu {
+    display: block;
+  }
+
+  .topSub {
+    display: none;
+  }
+
+  .scrim {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    border: 0;
+    padding: 0;
+    background: color-mix(in srgb, #000 40%, transparent);
+  }
 }

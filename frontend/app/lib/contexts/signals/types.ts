@@ -88,6 +88,12 @@ export interface AskResponse {
 /** Whether the AI Console is usable — false when no LLM key is configured. */
 export interface AgentAvailability {
   available: boolean;
+  /**
+   * False when the user's own broker isn't live (none connected, or the Kite
+   * login lapsed at 06:00 IST): the agent won't answer on simulated prices.
+   * Absent from an older server, which counts as live.
+   */
+  live_data?: boolean;
 }
 
 export interface HistoryItem {
@@ -144,4 +150,20 @@ export interface ChatMessage {
   tools?: ChatTool[];
   /** True while tokens are still streaming into this message. */
   streaming?: boolean;
+}
+
+/** One saved Hella conversation (browser storage, per user, kept 7 days). */
+export interface HellaChat {
+  id: string;
+  /** The first question, cut short. */
+  title: string;
+  /** Fixed once the chat starts: a NIFTY thread means nothing on BANKNIFTY. */
+  symbol: string;
+  /** The IST day it was started (`YYYY-MM-DD`); a past day opens read-only. */
+  day: string;
+  /** The server session that holds Hella's memory of it (expires at IST day end). */
+  sessionId: string | null;
+  createdAt: number;
+  updatedAt: number;
+  messages: ChatMessage[];
 }

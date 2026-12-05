@@ -112,7 +112,17 @@ SKILLS: tuple[Skill, ...] = (
             "a level, a stop beyond the nearest opposing level, a target at the next level "
             "in the trade's direction, the resulting risk-reward, and a candidate "
             "strike/contract that fits the bias. Present the numbers as illustrative — do "
-            "not refuse to give a call or defer the decision back to the user."
+            "not refuse to give a call or defer the decision back to the user.\n"
+            "Layout, exactly in this order, and it replaces the general Levels / Option "
+            "flow / Risk sections: your one bold lead line, then straight away a fenced "
+            "block whose language is "
+            "`trade`, one `key: value` per line, with these keys: bias (BUY, SELL or "
+            "HOLD), conviction (Low, Medium or High), instrument, entry (a level or a "
+            "range, numbers only: put a condition such as 'on a break' in Why), stop, target, target2 (optional), risk_reward (like 1 : 1.8), "
+            "contract (optional, like NIFTY 25750 CE · 8 Dec) and timeframe (Intraday or "
+            "Positional). Write numbers only from your tool results. For HOLD, write "
+            "entry, stop and target as `—`. Then `### Why` with 3-5 bullets that cite the "
+            "numbers behind the call, then `### What would invalidate it` with 1-3 bullets."
         ),
         tools=(
             GET_SPOT,

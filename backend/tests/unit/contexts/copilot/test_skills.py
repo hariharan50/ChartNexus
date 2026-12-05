@@ -53,3 +53,30 @@ def test_compose_system_folds_in_selected_skills() -> None:
 def test_compose_system_with_no_skills_is_just_the_base() -> None:
     assert persona.compose_system([], "") == persona.compose_system([], "")
     assert "Hella" in persona.compose_system([], "")
+
+
+def test_trade_setup_asks_for_the_structured_trade_block() -> None:
+    """The page renders the ```trade block as a card, so every key must be asked for."""
+    block = skills.instructions_block(["trade_setup_risk"])
+    assert "`trade`" in block
+    for key in (
+        "bias",
+        "conviction",
+        "instrument",
+        "entry",
+        "stop",
+        "target",
+        "target2",
+        "risk_reward",
+        "contract",
+        "timeframe",
+    ):
+        assert key in block
+    assert "### Why" in block
+    assert "### What would invalidate it" in block
+
+
+def test_persona_asks_for_a_scannable_layout() -> None:
+    system = persona.compose_system([], "")
+    assert "###" in system
+    assert "ONE bold line" in system

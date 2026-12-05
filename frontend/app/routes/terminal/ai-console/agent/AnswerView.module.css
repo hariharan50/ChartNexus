@@ -1,0 +1,360 @@
+/* An agent's answer (Hella, STRYX): plain reading text (no bubble), markdown blocks and the
+   trade card. Every selector is anchored on a local class. */
+
+.answer {
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: var(--cn-text);
+  overflow-wrap: anywhere;
+}
+
+.answer > * + * {
+  margin-top: 0.75rem;
+}
+
+.paragraph {
+  margin: 0;
+}
+
+.heading {
+  margin: 1.25rem 0 0;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--cn-text);
+}
+
+.h1 {
+  font-size: 1.1875rem;
+}
+
+.h2 {
+  font-size: 1.0625rem;
+}
+
+.h3 {
+  font-size: 0.9375rem;
+  letter-spacing: 0.01em;
+}
+
+.answer > .heading:first-child {
+  margin-top: 0;
+}
+
+.list {
+  margin: 0;
+  padding-left: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.ordered {
+  padding-left: 1.5rem;
+}
+
+.item {
+  padding-left: 0.15rem;
+}
+
+.item::marker {
+  color: var(--cn-text-muted);
+}
+
+.inlineCode {
+  padding: 0.08rem 0.35rem;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--cn-text) 8%, transparent);
+  font-family: var(--cn-font-mono);
+  font-size: 0.85em;
+}
+
+.link {
+  color: var(--cn-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.quote {
+  margin: 0;
+  padding: 0.25rem 0 0.25rem 1rem;
+  border-left: 3px solid var(--cn-border-strong);
+  color: var(--cn-text-muted);
+}
+
+.quoteLine {
+  margin: 0;
+}
+
+.rule {
+  border: 0;
+  border-top: 1px solid var(--cn-border);
+  margin: 1rem 0;
+}
+
+.code {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--cn-border);
+  border-radius: var(--cn-radius);
+  background: var(--cn-bg);
+  font-family: var(--cn-font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--cn-border);
+  border-radius: var(--cn-radius);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.th,
+.td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--cn-border);
+}
+
+.th {
+  font-weight: 600;
+  font-size: 0.8125rem;
+  color: var(--cn-text-muted);
+  background: color-mix(in srgb, var(--cn-text) 4%, transparent);
+}
+
+.table tr:last-child .td {
+  border-bottom: 0;
+}
+
+.disclaimer {
+  margin: 1rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--cn-text-subtle);
+}
+
+.caret {
+  display: inline-block;
+  width: 0.5rem;
+  height: 1rem;
+  margin-left: 0.15rem;
+  vertical-align: text-bottom;
+  border-radius: 2px;
+  background: var(--cn-accent);
+  animation: caret-blink 1s steps(2, start) infinite;
+}
+
+@keyframes caret-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* -- Trade card ----------------------------------------------------------- */
+
+.trade {
+  --bias: var(--cn-neutral, var(--cn-text-muted));
+  --bias-weak: color-mix(in srgb, var(--bias) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--bias) 35%, var(--cn-border));
+  border-left: 4px solid var(--bias);
+  border-radius: var(--cn-radius-lg);
+  background: linear-gradient(135deg, var(--bias-weak), transparent 60%), var(--cn-surface);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.buy {
+  --bias: var(--cn-bullish);
+}
+
+.sell {
+  --bias: var(--cn-bearish);
+}
+
+.hold {
+  --bias: var(--cn-neutral, var(--cn-text-muted));
+}
+
+.watch {
+  --bias: var(--cn-warning);
+}
+
+.live {
+  --bias: var(--cn-accent);
+}
+
+.pending {
+  color: var(--cn-text-muted);
+  font-size: 0.875rem;
+  animation: pending-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pending-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.tradeHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.65rem;
+}
+
+.tradeLabel {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cn-text-muted);
+}
+
+.biasPill {
+  padding: 0.15rem 0.7rem;
+  border-radius: 999px;
+  background: var(--bias);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.conviction {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--cn-text);
+}
+
+.tradeMeta {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  color: var(--cn-text-muted);
+}
+
+.tiles {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.tile {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--cn-border);
+  border-radius: var(--cn-radius);
+  background: var(--cn-bg);
+}
+
+.tileLabel {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cn-text-muted);
+}
+
+.tileValue {
+  margin: 0.15rem 0 0;
+  font-size: 1rem;
+  line-height: 1.35;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--cn-text);
+}
+
+.tileNote {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--cn-text-muted);
+}
+
+.toneStop {
+  color: var(--cn-bearish);
+}
+
+.toneTarget {
+  color: var(--cn-bullish);
+}
+
+.noSetup {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--cn-text-muted);
+}
+
+.callInstrument {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--cn-text);
+}
+
+.callNotes {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--cn-border);
+}
+
+.callNote {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.callNoteLabel {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cn-text-muted);
+}
+
+.callNoteText {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--cn-text);
+}
+
+.tradeFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--cn-border);
+  font-size: 0.8125rem;
+  color: var(--cn-text-muted);
+}
+
+.tradeFoot strong {
+  color: var(--cn-text);
+  font-weight: 650;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret,
+  .pending {
+    animation: none;
+  }
+}

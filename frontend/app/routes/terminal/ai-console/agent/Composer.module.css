@@ -1,0 +1,141 @@
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.7rem 0.75rem 0.55rem 1rem;
+  border: 1px solid var(--cn-border-strong, var(--cn-border));
+  border-radius: 1.1rem;
+  background: var(--cn-surface-raised, var(--cn-surface));
+  box-shadow: 0 6px 24px -12px rgb(0 0 0 / 35%);
+  transition: border-color var(--cn-duration-fast) var(--cn-ease);
+}
+
+.composer:focus-within {
+  border-color: color-mix(in srgb, var(--cn-accent) 60%, var(--cn-border));
+}
+
+.large {
+  padding: 1rem 0.85rem 0.65rem 1.15rem;
+}
+
+.input {
+  width: 100%;
+  min-height: 1.6rem;
+  max-height: 220px;
+  padding: 0.2rem 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: var(--cn-text);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.large .input {
+  min-height: 3.2rem;
+  font-size: 1rem;
+}
+
+.input::placeholder {
+  color: var(--cn-text-subtle);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.symbols {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.15rem;
+  border: 1px solid var(--cn-border);
+  border-radius: 999px;
+}
+
+.symbol {
+  padding: 0.2rem 0.6rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cn-text-muted);
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.symbol:hover {
+  color: var(--cn-text);
+}
+
+.symbolOn {
+  background: var(--cn-accent);
+  color: var(--cn-on-accent, #fff);
+}
+
+.symbolOn:hover {
+  color: var(--cn-on-accent, #fff);
+}
+
+.fixed {
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cn-text) 8%, transparent);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--cn-text-muted);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.count {
+  font-size: 0.6875rem;
+  color: var(--cn-text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.send {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cn-accent);
+  color: var(--cn-on-accent, #fff);
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    opacity var(--cn-duration-fast) var(--cn-ease),
+    transform var(--cn-duration-fast) var(--cn-ease);
+}
+
+.send:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.send:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.stop {
+  background: var(--cn-text);
+  color: var(--cn-bg);
+}
+
+.stopIcon {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 2px;
+  background: var(--cn-bg);
+}

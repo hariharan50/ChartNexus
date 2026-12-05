@@ -52,11 +52,12 @@ export const INSTRUMENTS = [
   { short: 'BANKNIFTY', label: 'BANK NIFTY', symbol: 'BANKNIFTY' }
 ] as const;
 
+/** Hella's starter prompts, shown under the composer on a new chat. */
 export const SUGGESTIONS = [
-  'Why this call?',
+  'Give me a trade idea',
   "Where's my stop?",
-  "What's the target?",
-  'Which levels matter?'
+  'Which levels matter today?',
+  'Read the option flow'
 ] as const;
 
 /** Maps a decision to its CSS-module class name (buy/sell/hold). */
