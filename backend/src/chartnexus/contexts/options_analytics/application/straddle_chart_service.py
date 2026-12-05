@@ -35,6 +35,7 @@ from chartnexus.contexts.options_analytics.application.ports import (
     SnapshotReader,
 )
 from chartnexus.contexts.options_analytics.application.session import (
+    archived_chain,
     drop_future,
     for_expiry,
     future_of,
@@ -94,6 +95,8 @@ class GetStraddleChart:
         # a broker handed an expiry it does not list answers with its nearest,
         # and keying off the request would draw one contract's archived rows
         # under another's header.
+        if trade_date is not None:
+            chain = archived_chain(chain, snaps, requested=expiry)
         snaps = for_expiry(snaps, chain.expiry)
         if trade_date is None:
             snaps = drop_future(snaps, now)

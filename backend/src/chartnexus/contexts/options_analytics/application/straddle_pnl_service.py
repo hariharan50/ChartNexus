@@ -34,6 +34,7 @@ from chartnexus.contexts.options_analytics.application.ports import (
 )
 from chartnexus.contexts.options_analytics.application.session import (
     IST,
+    archived_chain,
     attach_utc,
     drop_future,
     for_expiry,
@@ -105,6 +106,8 @@ class GetStraddlePnl:
         # for: a broker handed an expiry it does not list answers with its
         # nearest, and keying off the request would replay one contract's
         # archived rows under another's header.
+        if trade_date is not None:
+            chain = archived_chain(chain, snaps, requested=expiry)
         snaps = for_expiry(snaps, chain.expiry)
         if trade_date is None:
             snaps = drop_future(snaps, now)

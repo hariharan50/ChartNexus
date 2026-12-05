@@ -36,6 +36,7 @@ from chartnexus.contexts.options_analytics.application.ports import (
 from chartnexus.contexts.options_analytics.application.session import (
     IST,
     SESSION_CLOSE,
+    archived_chain,
     attach_utc,
     drop_future,
     for_expiry,
@@ -114,6 +115,8 @@ class GetGex:
         # with its nearest instead, and keying off the request would then
         # draw one contract's archived rows under another's header. Anything
         # the archive does not hold drops to live-proxy, which is honest.
+        if trade_date is not None:
+            chain = archived_chain(chain, snaps, requested=expiry)
         snaps = for_expiry(snaps, chain.expiry)
         # Only the live day is clipped to "now"; a past session is whole.
         if trade_date is None:

@@ -19,7 +19,7 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import UTC, datetime, time, timedelta, timezone
 
-from chartnexus.contexts.options_analytics.application.ports import ChainSnapshot
+from chartnexus.contexts.options_analytics.application.ports import ChainSnapshot, ProviderChain
 from chartnexus.contexts.options_analytics.domain.oi_math import ChainRow
 
 # India observes no DST, so a fixed +05:30 offset is correct and avoids needing
@@ -230,6 +230,35 @@ def live_proxy_frames(
         future_price=future_price if future_price is not None else spot,
     )
     return [opening, current]
+
+
+def archived_chain(
+    chain: ProviderChain, snapshots: list[ChainSnapshot], *, requested: str | None
+) -> ProviderChain:
+    """For a past session: the chain re-pointed at the expiry that day archived.
+
+    The live chain resolves "nearest expiry" against *today*. Replaying a past
+    session, the contract the ingest worker followed that day has often expired
+    since, so filtering the archive by today's nearest expiry threw away every
+    capture and the page reported "no session archived" for a day that has one.
+
+    Only a request for the nearest expiry (``requested`` of ``None``) is
+    re-pointed, to the contract that session recorded most (ties to the nearer).
+    An expiry the caller named is left alone: if the archive does not hold it,
+    the empty answer is the honest one. The re-pointed chain carries no live rows
+    or spot, because today's chain for another contract says nothing about that
+    day; the archived captures carry their own.
+    """
+    if requested is not None:
+        return chain
+    counts: dict[str, int] = {}
+    for snap in snapshots:
+        if snap.expiry is not None:
+            counts[snap.expiry] = counts.get(snap.expiry, 0) + 1
+    if not counts or chain.expiry in counts:
+        return chain
+    target = min(counts, key=lambda expiry: (-counts[expiry], expiry))
+    return replace(chain, expiry=target, rows=(), spot=None)
 
 
 def for_expiry(snapshots: list[ChainSnapshot], expiry: str | None) -> list[ChainSnapshot]:

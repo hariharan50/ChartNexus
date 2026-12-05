@@ -38,6 +38,7 @@ from chartnexus.contexts.options_analytics.application.ports import (
 from chartnexus.contexts.options_analytics.application.session import (
     IST,
     SESSION_CLOSE,
+    archived_chain,
     attach_utc,
     drop_future,
     for_expiry,
@@ -102,6 +103,8 @@ class GetGreeksSeries:
         # asked for: a broker handed an expiry it does not list answers with its
         # nearest, and keying off the request would draw one contract's archived
         # rows under another's title. Same guard as the sibling series services.
+        if trade_date is not None:
+            chain = archived_chain(chain, snaps, requested=expiry)
         snaps = for_expiry(snaps, chain.expiry)
         if trade_date is None:
             snaps = drop_future(snaps, now)

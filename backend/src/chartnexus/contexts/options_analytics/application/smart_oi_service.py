@@ -52,6 +52,7 @@ from chartnexus.contexts.options_analytics.application.ports import (
     SnapshotReader,
 )
 from chartnexus.contexts.options_analytics.application.session import (
+    archived_chain,
     attach_utc,
     drop_future,
     fill_day_change,
@@ -140,6 +141,9 @@ class GetSmartOi:
         # Only the live day is clipped to "now"; a past session is whole.
         if trade_date is None:
             snaps = drop_future(snaps, now)
+        else:
+            # Name the contract the past session followed, not today's nearest.
+            chain = archived_chain(chain, snaps, requested=expiry)
 
         window = _Window(mode=mode, span=reach, low=min_strike, high=max_strike)
 
