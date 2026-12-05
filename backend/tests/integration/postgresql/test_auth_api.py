@@ -38,6 +38,8 @@ def settings() -> Settings:
             "refresh_reuse_grace_seconds": 0,
         },
         security={"cookie_secure": False},
+        # No live Yahoo/FRED sweep from a test run.
+        sitt={"enabled": False},
     )
 
 

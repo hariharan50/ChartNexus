@@ -37,13 +37,17 @@ one source of truth. Keep AGENTS.md current when something it describes changes.
   `6a19079`): ingest mock/live fix, production deploy fixes, expired-Kite feed fix, docs
   refresh, futures-OI market-hours sweep, per-user Trade Buddy (5 commits). Push to
   `origin` and `backup` only when the user asks.
-- Dev DB is at Alembic head `d3e8a1f5c9b2`. Pre-migration backup:
+- Dev DB is at Alembic head `3d7b1e5f2c84` (SITT phase 5, 2026-12-05; Phase 6 has no table; backups
+  `backups/pre-sitt-phase{1,2,3,4}-20261204.dump`, `pre-sitt-phase{5,6}-20261205.dump`). Trade Buddy pre-migration backup:
   `backups/pre-trade-buddy-per-user-20261118.dump` and
   `backend/var/trade_buddy_backup_20261118/` (both ignored by git).
 - The user's own account owns the imported legacy Trade Buddy state and the real
   Telegram connection. Their real Kite connection is live and expires at 06:00 IST daily.
-- Next, set by the user: during market hours on 2026-11-19, verify live Kite values and
-  Trade Buddy end to end (see AGENTS.md → Open items 1). Act only on their explicit
-  instructions during that phase.
+- **SITT status (2026-12-05):** Phases 0–6 are built and **uncommitted** (Phase 6 is awaiting the
+  user's review). No AI, no alerts and no per-user data in SITT (user decision; Lock Plan removed too).
+  Phases 7 and 8 were dropped by the user: SITT ends at Phase 6. Status in
+  `docs/sitt/HANDOFF.md`.
+- Earlier, set by the user: verify live Kite values and Trade Buddy end to end during
+  market hours (see AGENTS.md → Open items 1). Act only on their explicit instructions.
 - Design history from earlier sessions is in `docs/adr/` and in commit message bodies.
   Read `git log` for the reasoning behind recent changes.

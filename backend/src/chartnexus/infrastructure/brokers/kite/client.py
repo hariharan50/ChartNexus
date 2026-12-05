@@ -258,6 +258,24 @@ class KiteMarketDataProvider:
     async def get_history(
         self, instrument: InstrumentSymbol, interval: CandleInterval, days: int
     ) -> CandleSeries:
+        now = self._clock.now()
+        return await self.get_history_range(
+            instrument, interval, start=now - timedelta(days=max(1, days)), end=now
+        )
+
+    async def get_history_range(
+        self,
+        instrument: InstrumentSymbol,
+        interval: CandleInterval,
+        *,
+        start: datetime,
+        end: datetime,
+    ) -> CandleSeries:
+        """Candles between ``start`` and ``end``, split into Kite's per-interval spans.
+
+        Market data only (the historical endpoint). Used by SITT's resumable
+        1-minute backfill, which asks for one span at a time.
+        """
         name, max_days = _HISTORY_INTERVALS[interval]
         listing = self._listing(instrument)
         spot = await self._instruments.spot(instrument.value, listing)
@@ -266,18 +284,16 @@ class KiteMarketDataProvider:
                 f"{instrument.value} is not in the Kite instrument catalog yet.", broker=BROKER
             )
 
-        now = self._clock.now()
-        start = now - timedelta(days=max(1, days))
         rows: list[list[Any]] = []
         cursor = start
-        while cursor < now:
-            chunk_end = min(cursor + timedelta(days=max_days), now)
+        while cursor < end:
+            chunk_end = min(cursor + timedelta(days=max_days), end)
             rows.extend(
                 await self._historical(spot.instrument_token, name, cursor, chunk_end, instrument)
             )
             cursor = chunk_end
         return mappers.to_candle_series(
-            rows, instrument=instrument, interval=interval, fetched_at=now
+            rows, instrument=instrument, interval=interval, fetched_at=self._clock.now()
         )
 
     # -- pre-open capture -------------------------------------------------------

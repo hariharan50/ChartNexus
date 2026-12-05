@@ -94,6 +94,7 @@ chartnexus-report = "chartnexus.entrypoints.main_report:run"
 chartnexus-realtime = "chartnexus.entrypoints.main_realtime:run"
 chartnexus-trade-buddy = "chartnexus.entrypoints.main_trade_buddy:run"
 chartnexus-admin = "chartnexus.entrypoints.main_admin:run"
+chartnexus-sitt = "chartnexus.entrypoints.main_sitt:run"
 
 [dependency-groups]
 dev = [
@@ -248,6 +249,10 @@ ignore_imports = [
     # the caller's admin role and own broker app ids. The context owns the
     # aggregation maths and declares the ports.
     "chartnexus.contexts.api_monitor.api.dependencies -> chartnexus.infrastructure.api_monitor.build_api_monitor",
+    # SITT (ADR 0003) uses the same sanctioned-bridge pattern: its API
+    # dependency imports only `build_sitt`, which assembles the macro sources,
+    # stores, broker-connection probe and admin gate. Market data only.
+    "chartnexus.contexts.sitt.api.dependencies -> chartnexus.infrastructure.sitt.build_sitt",
 ]
 modules = [
     "chartnexus.contexts.identity",
@@ -277,4 +282,5 @@ modules = [
     "chartnexus.contexts.audit",
     "chartnexus.contexts.trade_buddy",
     "chartnexus.contexts.api_monitor",
+    "chartnexus.contexts.sitt",
 ]

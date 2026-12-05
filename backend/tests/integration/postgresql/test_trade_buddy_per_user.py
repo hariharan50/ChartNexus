@@ -71,6 +71,7 @@ def settings() -> Settings:
         catalog=_LOOPS_OFF,
         futures_oi=_LOOPS_OFF,
         futures_history=_LOOPS_OFF,
+        sitt=_LOOPS_OFF,
     )
 
 

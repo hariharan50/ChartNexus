@@ -1,0 +1,279 @@
+.head {
+  display: flex;
+  flex-direction: column;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cn-space-4);
+  flex-wrap: wrap;
+  padding: var(--cn-space-3) var(--cn-space-4);
+  border-bottom: 1px solid var(--cn-border);
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-1);
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--cn-space-3);
+  flex-wrap: wrap;
+  margin: 0;
+  font-size: var(--cn-text-xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.titleSub {
+  font-size: var(--cn-text-base);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--cn-text-muted);
+}
+
+.feeds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cn-space-1) var(--cn-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feed {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--cn-text-sm);
+  color: var(--cn-text);
+}
+
+.dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--cn-border-strong);
+}
+
+.ok .dot {
+  background: var(--cn-bullish);
+}
+
+.degraded .dot {
+  background: var(--cn-warning);
+}
+
+.degraded .word {
+  color: var(--cn-warning);
+}
+
+.down .dot {
+  background: var(--cn-bearish);
+}
+
+.down .word {
+  color: var(--cn-bearish);
+}
+
+.unknown {
+  color: var(--cn-text-subtle);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--cn-space-3);
+  flex-wrap: wrap;
+}
+
+.segment {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--cn-border);
+  border-radius: var(--cn-radius-lg);
+  background: var(--cn-surface-raised);
+}
+
+.segBtn {
+  padding: 0.35rem 0.8rem;
+  border: 0;
+  border-radius: var(--cn-radius);
+  background: transparent;
+  color: var(--cn-text);
+  font: inherit;
+  font-size: var(--cn-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segBtn:hover {
+  background: color-mix(in srgb, var(--cn-text) 8%, transparent);
+}
+
+.segBtn:focus-visible {
+  outline: 2px solid var(--cn-accent);
+  outline-offset: 1px;
+}
+
+.segOn,
+.segOn:hover {
+  background: var(--cn-text);
+  color: var(--cn-bg);
+}
+
+.countdown {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--cn-border);
+  border-radius: var(--cn-radius-lg);
+  background: var(--cn-surface-raised);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bias {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--cn-space-5);
+  width: 100%;
+  padding: var(--cn-space-3) var(--cn-space-4);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bias:disabled {
+  cursor: default;
+}
+
+.bias:focus-visible {
+  outline: 2px solid var(--cn-accent);
+  outline-offset: -2px;
+}
+
+.biasLead {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.biasLabel {
+  font-size: var(--cn-text-sm);
+  color: var(--cn-text-muted);
+}
+
+.biasValue {
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--cn-text-subtle);
+}
+
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.track {
+  position: relative;
+  height: 0.65rem;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--cn-bearish),
+    color-mix(in srgb, var(--cn-bearish) 25%, var(--cn-surface-raised)) 35%,
+    var(--cn-surface-raised) 50%,
+    color-mix(in srgb, var(--cn-bullish) 25%, var(--cn-surface-raised)) 65%,
+    var(--cn-bullish)
+  );
+}
+
+.marker {
+  position: absolute;
+  top: -0.45rem;
+  width: 0.35rem;
+  height: 1.3rem;
+  border-radius: 3px;
+  background: var(--cn-text);
+  transform: translateX(-50%);
+  box-shadow: 0 0 0 2px var(--cn-bg);
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--cn-text-sm);
+  color: var(--cn-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.biasSide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+  text-align: right;
+}
+
+.biasName {
+  font-size: var(--cn-text-lg);
+  font-weight: 800;
+  color: var(--cn-text-subtle);
+}
+
+.biasNote {
+  font-size: var(--cn-text-base);
+  color: var(--cn-text-muted);
+}
+
+.bullish .biasValue,
+.bullish .biasName {
+  color: var(--cn-bullish);
+}
+
+.bearish .biasValue,
+.bearish .biasName {
+  color: var(--cn-bearish);
+}
+
+.flat .biasValue,
+.flat .biasName {
+  color: var(--cn-text);
+}
+
+@media (width <= 900px) {
+  .bias {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .biasSide {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+    text-align: left;
+  }
+}

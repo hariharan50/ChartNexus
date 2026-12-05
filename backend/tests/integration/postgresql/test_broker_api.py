@@ -81,6 +81,8 @@ def settings() -> Settings:
         redis={"url": "redis://localhost:6381/0", "key_prefix": f"it-{uuid.uuid4().hex[:8]}"},
         auth={"jwt_signing_key": "integration-test-signing-key-long-enough"},
         security={"cookie_secure": False},
+        # No live Yahoo/FRED sweep from a test run.
+        sitt={"enabled": False},
     )
 
 

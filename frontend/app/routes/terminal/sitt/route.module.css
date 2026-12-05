@@ -1,0 +1,130 @@
+/* SITT reads slightly larger than the rest of the app (owner, 2026-12-05):
+   every size on the page and in its detail windows follows these. */
+.page {
+  --cn-text-xs: 0.75rem;
+  --cn-text-sm: 0.8125rem;
+  --cn-text-base: 0.875rem;
+  --cn-text-lg: 1rem;
+  --cn-text-xl: 1.25rem;
+  --cn-text-2xl: 1.5rem;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-3);
+  padding: var(--cn-space-3);
+  font-size: var(--cn-text-base);
+}
+
+.hero {
+  overflow: hidden;
+  border: 1px solid var(--cn-border);
+  border-radius: var(--cn-radius-lg);
+  background: var(--cn-surface);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
+  gap: var(--cn-space-4);
+  align-items: start;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-4);
+  min-width: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-2);
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--cn-space-3);
+  margin: 0;
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cn-text-muted);
+}
+
+.sectionTitle::after {
+  flex: 1;
+  height: 1px;
+  background: var(--cn-border);
+  content: '';
+}
+
+.cards {
+  display: grid;
+  gap: var(--cn-space-3);
+  align-items: stretch;
+}
+
+.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.side {
+  position: sticky;
+  top: var(--cn-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-4);
+  max-height: calc(100vh - 2 * var(--cn-space-4));
+  overflow-y: auto;
+}
+
+@media (width <= 1500px) {
+  .three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 1200px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    position: static;
+    max-height: none;
+  }
+}
+
+@media (width <= 760px) {
+  .three,
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: var(--cn-space-3);
+  padding: var(--cn-space-3);
+  border: 1px solid var(--cn-bearish);
+  border-radius: 8px;
+  font-size: var(--cn-text-sm);
+}
+
+.error p {
+  margin: 0;
+}
+
+.footnote {
+  margin: 0;
+  font-size: var(--cn-text-xs);
+  color: var(--cn-text-subtle);
+}

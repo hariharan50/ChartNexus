@@ -1,0 +1,84 @@
+.strip {
+  display: flex;
+  gap: var(--cn-space-6);
+  margin: 0;
+  padding: var(--cn-space-3) var(--cn-space-5);
+  overflow-x: auto;
+  scrollbar-width: none;
+  list-style: none;
+  background: color-mix(in srgb, var(--cn-text) 90%, var(--cn-bg));
+  color: var(--cn-bg);
+}
+
+.empty {
+  font-size: var(--cn-text-sm);
+  color: color-mix(in srgb, var(--cn-bg) 60%, transparent);
+}
+
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: var(--cn-text-base);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.label {
+  color: color-mix(in srgb, var(--cn-bg) 65%, transparent);
+}
+
+.change {
+  font-weight: 700;
+}
+
+.z {
+  font-size: var(--cn-text-xs);
+  color: color-mix(in srgb, var(--cn-bg) 55%, transparent);
+}
+
+.bullish .change {
+  color: color-mix(in srgb, var(--cn-bullish) 70%, var(--cn-bg));
+}
+
+.bearish .change {
+  color: color-mix(in srgb, var(--cn-bearish) 75%, var(--cn-bg));
+}
+
+.flat .change {
+  color: var(--cn-bg);
+}
+
+.stale {
+  opacity: 0.55;
+}
+
+.stale .change {
+  color: color-mix(in srgb, var(--cn-bg) 60%, transparent);
+}
+
+.badge {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: color-mix(in srgb, var(--cn-bg) 55%, transparent);
+}
+
+.flash {
+  border-radius: 4px;
+  animation: sitt-flash 1.6s ease-in-out infinite;
+}
+
+@keyframes sitt-flash {
+  50% {
+    background: color-mix(in srgb, var(--cn-warning) 18%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash {
+    animation: none;
+    background: color-mix(in srgb, var(--cn-warning) 14%, transparent);
+  }
+}

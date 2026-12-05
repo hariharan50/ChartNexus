@@ -34,6 +34,7 @@ from chartnexus.entrypoints.hugin_runtime import run_hugin_loop
 from chartnexus.entrypoints.ingest_runtime import run_capture_loop
 from chartnexus.entrypoints.mme100_runtime import run_mme100_loop
 from chartnexus.entrypoints.report_runtime import run_report_loop
+from chartnexus.entrypoints.sitt_runtime import run_sitt_loop
 from chartnexus.entrypoints.trade_buddy_runtime import run_trade_buddy_loop
 from chartnexus.infrastructure.cache.redis.client import redis_check
 from chartnexus.infrastructure.observability.api_monitor.origin import reset_origin, set_origin
@@ -194,6 +195,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ),
                 name="trade-buddy-watch-loop",
                 make_loop=lambda stop: run_trade_buddy_loop(container, resolved, stop=stop),
+            ),
+            # SITT's slot loop (ADR 0003). Deployed environments run
+            # `chartnexus-sitt` instead.
+            _maybe_start(
+                enabled=local and resolved.sitt.enabled and resolved.sitt.in_process,
+                name="sitt-slot-loop",
+                make_loop=lambda stop: run_sitt_loop(container, resolved, stop=stop),
             ),
         )
 

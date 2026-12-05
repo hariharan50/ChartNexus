@@ -134,6 +134,22 @@ WhatsApp (CallMeBot), connected in the app.
 - `uv run chartnexus-trade-buddy import-legacy --email <user>` copies old single-operator
   JSON files into one account.
 
+## SITT — Super Intelligence Trade Terminal (in progress)
+
+One shared pre-market / live / review terminal for NIFTY and SENSEX at `/sitt`,
+**open to every signed-in user** ([ADR 0003](docs/adr/0003-sitt-terminal.md)). Everything is shared: SITT keeps
+**no per-user data**, and has **no AI features and no alerts** (owner decision); don't add
+an LLM, Telegram or per-user path to it. It is built in
+phases, and the review stops after each one. Status and next steps are in
+[`docs/sitt/HANDOFF.md`](docs/sitt/HANDOFF.md); the spec is in `docs/sitt/SPEC.md`.
+
+- Context `contexts/sitt` (pure engines in `domain/`), adapters in
+  `infrastructure/sitt`, bridge `build_sitt.py`, loop `entrypoints/sitt_runtime.py`,
+  CLI `chartnexus-sitt [run-slot <slot>]`. Tables are `sitt_*`, with no tenant or user column.
+- **Never reads orders, trades, positions or holdings.** The Discipline Guard was
+  dropped on purpose; `tests/architecture/test_sitt_no_orders.py` enforces it.
+- Integration tests that build the app should pass `sitt={"enabled": False}`.
+
 ## Admins and the API monitor
 
 - Every sign-up is `owner` of its own workspace (a normal user). **`admin`** is
@@ -156,7 +172,9 @@ WhatsApp (CallMeBot), connected in the app.
 ## Database and migrations
 
 - Alembic, one folder per context under `backend/migrations/versions/`. **Current head:
-  `d3e8a1f5c9b2`** (Trade Buddy per-user). Models are auto-discovered.
+  `3d7b1e5f2c84`** (SITT phase 5: day records; Phase 6 added no table). Models are auto-discovered.
+- The database URL env var is **`CN_DB_URL`** (prefix `CN_DB_`). Point Alembic at a scratch
+  copy with it before a round-trip test; a wrong name silently targets the dev DB.
 - Every migration starts with the repo's checklist header: safe while the old release
   runs? indexes concurrent? does downgrade reverse upgrade? Copy an existing one.
 - Migration `d3e8a1f5c9b2` encrypts data in place, so it needs
