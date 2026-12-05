@@ -182,3 +182,26 @@
   font-size: var(--cn-text-sm);
   color: #dc2626;
 }
+
+/* -- Unsaved change bar ---------------------------------------------------- */
+.pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cn-space-3);
+  padding: var(--cn-space-2) var(--cn-space-3);
+  border: 1px solid color-mix(in srgb, var(--agent-accent) 40%, var(--cn-border));
+  border-radius: var(--cn-radius-md, 0.5rem);
+  background: color-mix(in srgb, var(--agent-accent) 8%, transparent);
+}
+
+.pendingText {
+  font-size: var(--cn-text-sm);
+  color: var(--cn-text);
+}
+
+.pendingActions {
+  display: flex;
+  gap: var(--cn-space-2);
+}

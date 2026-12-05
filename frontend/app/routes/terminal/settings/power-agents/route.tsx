@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useHuginEnrollmentQuery, useSetHuginEnrollmentMutation } from '$contexts/hugin/queries';
 import {
@@ -7,8 +7,10 @@ import {
   useSetMme100EnrollmentMutation
 } from '$contexts/mme100/queries';
 import { useReportEnrollmentQuery, useSetReportEnrollmentMutation } from '$contexts/report/queries';
+import Button from '$shared/ui/Button';
 import { cx } from '$shared/ui/cx';
 import s from './route.module.css';
+import TypeConfirmDialog from './TypeConfirmDialog';
 import type { Route } from './+types/route';
 
 export const meta: Route.MetaFunction = () => [{ title: 'Power AI Agents · ChartNexus' }];
@@ -76,7 +78,18 @@ function HuginCard() {
       loading={enrollment.isLoading}
       busy={toggle.isPending}
       error={toggle.isError}
-      onToggle={() => toggle.mutate(!enabled)}
+      onSave={(next, done) => toggle.mutate(next, { onSuccess: done })}
+      onResetError={toggle.reset}
+      confirmOn={{
+        title: 'Switch on HUGIN?',
+        word: 'CONFIRM',
+        body: (
+          <>
+            HUGIN will call your LLM <strong>every hour the market is open</strong>, on every
+            trading day, using your own AI tokens, until you switch it off here.
+          </>
+        )
+      }}
     />
   );
 }
@@ -100,7 +113,8 @@ function Mme100Card() {
       loading={enrollment.isLoading}
       busy={toggle.isPending}
       error={toggle.isError}
-      onToggle={() => toggle.mutate(!enabled)}
+      onSave={(next, done) => toggle.mutate(next, { onSuccess: done })}
+      onResetError={toggle.reset}
     />
   );
 }
@@ -124,7 +138,8 @@ function ReportCard() {
       loading={enrollment.isLoading}
       busy={toggle.isPending}
       error={toggle.isError}
-      onToggle={() => toggle.mutate(!enabled)}
+      onSave={(next, done) => toggle.mutate(next, { onSuccess: done })}
+      onResetError={toggle.reset}
     />
   );
 }
@@ -142,7 +157,11 @@ type AgentCardProps = {
   loading: boolean;
   busy: boolean;
   error: boolean;
-  onToggle: () => void;
+  /** Save the switch. ``done`` runs once the server has accepted it. */
+  onSave: (next: boolean, done: () => void) => void;
+  onResetError: () => void;
+  /** When set, switching on asks for this word to be typed before saving. */
+  confirmOn?: { title: string; word: string; body: ReactNode } | undefined;
 };
 
 function AgentCard({
@@ -158,10 +177,37 @@ function AgentCard({
   loading,
   busy,
   error,
-  onToggle
+  onSave,
+  onResetError,
+  confirmOn
 }: AgentCardProps) {
   // Each card tones its accent (mark gradient + toggle-on colour) to its agent.
   const style = { '--agent-accent': accent, '--agent-accent-2': accent2 } as CSSProperties;
+
+  // The switch only changes a draft; nothing reaches the server until Save.
+  const [draft, setDraft] = useState<boolean | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const shown = draft ?? enabled;
+  const dirty = draft !== null && draft !== enabled;
+
+  const finish = () => {
+    setDraft(null);
+    setConfirming(false);
+  };
+  const cancel = () => {
+    setDraft(null);
+    setConfirming(false);
+    onResetError();
+  };
+  const save = () => {
+    if (draft === null || draft === enabled) return;
+    if (draft && confirmOn) {
+      onResetError();
+      setConfirming(true);
+      return;
+    }
+    onSave(draft, finish);
+  };
 
   return (
     <section className={s.card} style={style}>
@@ -186,17 +232,52 @@ function AgentCard({
         <button
           type="button"
           role="switch"
-          aria-checked={enabled}
+          aria-checked={shown}
           aria-label={`Toggle ${title}`}
-          className={cx(s.switch, enabled && s.switchOn)}
+          className={cx(s.switch, shown && s.switchOn)}
           disabled={loading || busy}
-          onClick={onToggle}
+          onClick={() => {
+            onResetError();
+            setDraft(!shown);
+          }}
         >
           <span className={s.knob} />
         </button>
       </div>
 
-      {error ? <p className={s.error}>Couldn&apos;t save that just now — try again.</p> : null}
+      {dirty ? (
+        <div className={s.pending} role="status">
+          <span className={s.pendingText}>
+            Unsaved change: <strong>{draft ? 'switch on' : 'switch off'}</strong>
+          </span>
+          <div className={s.pendingActions}>
+            <Button variant="ghost" onClick={cancel} disabled={busy}>
+              Cancel
+            </Button>
+            <Button onClick={save} loading={busy && !confirming}>
+              Save
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      {error && !confirming ? (
+        <p className={s.error}>Couldn&apos;t save that just now. Try again.</p>
+      ) : null}
+
+      {confirming && confirmOn ? (
+        <TypeConfirmDialog
+          title={confirmOn.title}
+          word={confirmOn.word}
+          confirmLabel="Confirm and switch on"
+          busy={busy}
+          error={error}
+          onConfirm={() => onSave(true, finish)}
+          onCancel={cancel}
+        >
+          {confirmOn.body}
+        </TypeConfirmDialog>
+      ) : null}
     </section>
   );
 }
