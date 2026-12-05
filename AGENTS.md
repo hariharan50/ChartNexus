@@ -65,9 +65,9 @@ cd frontend && pnpm dev                                 # http://localhost:5173 
 
 ```bash
 cd backend  && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run lint-imports
-cd backend  && uv run pytest tests/unit tests/architecture          # ~2,100 tests, no containers
+cd backend  && uv run pytest tests/unit tests/architecture          # ~2,400 tests, no containers
 cd backend  && uv run pytest tests/integration -m integration       # needs postgres + redis
-cd frontend && pnpm lint && pnpm typecheck && pnpm test             # ~1,440 vitest tests
+cd frontend && pnpm lint && pnpm typecheck && pnpm test             # ~1,520 vitest tests
 cd backend  && uv run alembic check                                 # models vs migrations drift
 ```
 
@@ -121,6 +121,30 @@ cd backend  && uv run alembic check                                 # models vs 
   that tenant. The Daily Report PDF is not gated (it labels mock data itself).
 - The option-chain archive never mixes real and simulated data for one symbol-day. Live
   data arriving after mock purges that day's mock frames; mock after live is skipped.
+
+## Options Lab: Historical mode and Gamma Exposure
+
+- **Historical mode replays the expiry the day archived.** The archive holds the
+  contract the ingest worker followed that day (the nearest then). Every service with a
+  `trade_date` calls `session.archived_chain(chain, snaps, requested=expiry)` before
+  `for_expiry`: with no expiry named, it re-points the chain at the expiry that session
+  recorded most and drops today's live rows and spot. A named expiry is never swapped
+  (empty is the honest answer). Live mode filters by today's chain, unchanged. A new
+  Options Lab service with a Historical mode must do the same.
+- **Gamma Exposure** (`/options/gamma-exposure`) reads the *kind of day*, not its
+  direction. Maths in `domain/gex_math.py`: Black-Scholes gamma per strike's own IV,
+  `gamma × OI (units) × S² × 1%`, values in crore; the flip is the re-priced
+  zero-gamma spot, and `net_gex_curve` draws that repricing. `domain/gex_regime.py`:
+  positive above the flip, negative below, `mixed` when spot is within **0.1%**
+  (`FLIP_BAND`) of it or the total disagrees; flip crossings use the same band (raw
+  sides reported 13 "changes" on a quiet real morning). The frontend mirrors it as
+  `FLIP_BAND` in `gex-data.ts`; keep the two equal.
+- Payload cache key is `lab:gex:v2` (12 s TTL); bump the version when the frame shape
+  changes. Frames carry pin strike, max pain, PCR, minutes to expiry, ATM concentration,
+  regime and the curve; the payload carries `is_expiry_day` and `events`.
+- Page copy describes conditions and is marked educational: never a buy/sell call (see
+  Open items 3, SEBI). The "India writers" sign model is client-side only; the regime
+  always uses the dealer convention.
 
 ## Trade Buddy (per user)
 
@@ -228,12 +252,13 @@ and 8 were dropped by the owner. Status and next steps are in
 - `x-backend-env` in `compose.prod.yml` is an **explicit list**. A setting reaches
   containers only if it is named there *and* documented in `.env.production.example`.
 
-## Open items (as of 2026-11-18)
+## Open items (as of 2026-12-05)
 
 1. **Live verification**: compare live Kite values with Kite's own terminal during
    market hours (spot, futures + OI, futures board, option chain incl. OI change,
    history), and run a live Trade Buddy check: two users, one feed, alerts on each
-   user's own channels.
+   user's own channels. Also watch Gamma Exposure live through an expiry afternoon:
+   the squeeze-watch and pin-risk warnings (after 13:30 IST) are only unit-tested.
 2. **FYERS limits**: the quota settings are outdated and there's no per-minute guard.
    Researched ways to cut usage, none implemented yet:
    - skip the futures-OI sweep on FYERS (Kite only)

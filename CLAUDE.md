@@ -33,8 +33,19 @@ one source of truth. Keep AGENTS.md current when something it describes changes.
 
 ## Handoff status (2026-12-05)
 
-- Branch `main`, in step with `origin` and `backup` (SITT `bca086e` pushed to both on
-  2026-12-05). Push to `origin` and `backup` only when the user asks.
+- Branch `main`, in step with `origin` and `backup` at `eeca71e` (pushed 2026-12-05).
+  Push to `origin` and `backup` only when the user asks.
+- **Latest work (2026-12-05), all committed and pushed:**
+  - `bc7824f`: Hella, STRYX, HUGIN and MME100 refuse to answer without a live broker
+    (user choice: "block until a broker is live").
+  - `8e1bc38`: Gamma Exposure behaviour read: regime card, key levels with Pin and Max
+    Pain, gamma curve, regime timeline, expiry and confluence panels, India writers
+    view and a "How to read" guide. Verified in Chrome on real 4 Dec captures; the
+    expiry-afternoon warnings have not been seen live yet.
+  - `eeca71e`: every Options Lab Historical page now replays a past day on the expiry it
+    archived (it used to say "No session archived" once that contract expired).
+  - Known, not fixed: the expiry label beside a past day counts days from today. Smart
+    OI does not filter its archive by expiry in Live mode.
 - Dev DB is at Alembic head `3d7b1e5f2c84` (SITT phase 5, 2026-12-05; Phase 6 has no table; backups
   `backups/pre-sitt-phase{1,2,3,4}-20261204.dump`, `pre-sitt-phase{5,6}-20261205.dump`). Trade Buddy pre-migration backup:
   `backups/pre-trade-buddy-per-user-20261118.dump` and
