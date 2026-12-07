@@ -9,17 +9,54 @@ changes are not recorded here.
 
 ## [Unreleased]
 
-### Removed
+## [2.3.0] — 2026-12-07
 
-- SITT (Super Intelligence Trade Terminal, `/sitt`): its page, API, background loop,
-  `chartnexus-sitt` CLI and `sitt_*` tables. It was added after 2.2.0 and never released.
+Gamma Exposure now reads what kind of day the options book is set up for, Historical
+mode replays past sessions correctly, a chat-app AI Console, live data for NIFTYFPI
+and FOCIT, and SITT removed. No migration in production.
+
+### Added
+
+- **Gamma Exposure behaviour read** (`/options/gamma-exposure`): a regime card
+  (positive, negative or mixed gamma, with a 0.1% band around the flip), key levels
+  with the pin strike and max pain, a gamma curve repriced across spot, a regime
+  timeline with flip crossings, expiry-day and confluence panels, an "India writers"
+  view and a "How to read" guide. Educational only: it describes conditions, never a
+  buy or sell call.
+- **AI Console chat layout** for Hella and STRYX: a sidebar of chats grouped by day
+  (kept 7 days in the browser), search, Copy, Ask again and Stop. Hella's trade ideas
+  come back as a trade card (bias, entry, stop, targets, risk:reward) and STRYX calls
+  as call cards.
+- **Save-then-confirm for Power AI Agents** (Settings): switches change a draft until
+  Save, and turning HUGIN on asks you to type CONFIRM first, because it spends LLM
+  tokens every hour.
+- A **"Simulated" warning** under the instrument picker whenever an instrument's
+  prices come from the simulator, not the market.
 
 ### Fixed
 
-- NIFTYFPI and FOCIT read live Kite option chains instead of simulated data (their spot
-  names were missing). A page on simulated prices now says so under the instrument picker.
-- MultiStrike charts no longer repeat axis labels on a quiet future; the Open Interest
-  chart's Spot label no longer covers a strike.
+- **Historical mode** on every Options Lab page replays a past day on the expiry that
+  day archived. Before, it said "No session archived" once that contract expired.
+- **NIFTYFPI and FOCIT** use live Kite option chains (monthly expiries). Before, their
+  spot names were missing and they ran on simulated data all day under a "live" dot.
+- **The AI agents never answer on simulated prices.** Hella, STRYX, HUGIN and MME100
+  need your own live broker connection and otherwise ask you to connect it, without
+  spending LLM tokens.
+- MultiStrike charts no longer repeat axis labels when the future barely moves, and
+  the Open Interest chart's Spot label no longer covers a strike.
+
+### Removed
+
+- **SITT (Super Intelligence Trade Terminal, `/sitt`)**: its page, API, background
+  loop, `chartnexus-sitt` CLI and `sitt_*` tables. It was added after 2.2.0 and never
+  released.
+
+### Upgrading
+
+- No migration: production never ran the SITT migrations. The `CN_SITT_*` settings
+  are no longer read and can be removed from `.env` files.
+- The Gamma Exposure payload cache key moved to `lab:gex:v2`; old entries expire on
+  their own (12 s).
 
 ## [2.2.0] — 2026-12-03
 
