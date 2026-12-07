@@ -31,9 +31,9 @@ one source of truth. Keep AGENTS.md current when something it describes changes.
   look like `C:\Users\…\ChartNexus`. `docker exec chartnexus-postgres-1 psql -U
   chartnexus -d chartnexus` reaches the dev DB.
 
-## Handoff status (2026-12-05)
+## Handoff status (2026-12-07)
 
-- Branch `main`, in step with `origin` and `backup` at `eeca71e` (pushed 2026-12-05).
+- Branch `main`, in step with `origin` and `backup` at `bcf9ac9` (pushed 2026-12-07).
   Push to `origin` and `backup` only when the user asks.
 - **Latest work (2026-12-05), all committed and pushed:**
   - `bc7824f`: Hella, STRYX, HUGIN and MME100 refuse to answer without a live broker
