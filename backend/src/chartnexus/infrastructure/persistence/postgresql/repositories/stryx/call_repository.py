@@ -10,11 +10,18 @@ the Redis session store and the frontend use, so the cap resets with the session
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta, timezone
+from decimal import Decimal
+from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
-from chartnexus.contexts.stryx.application.ports import JournalEntry, TradeJournalPort
+from chartnexus.contexts.stryx.application.ports import (
+    JournalEntry,
+    PendingCall,
+    TradeJournalPort,
+)
 from chartnexus.contexts.stryx.domain.call_template import Status, StryxCall
+from chartnexus.contexts.stryx.domain.grading import Levels, Outcome
 from chartnexus.infrastructure.persistence.postgresql.models.stryx.stryx_call import (
     StryxCallRecord,
 )
@@ -53,6 +60,9 @@ class SqlAlchemyStryxCallRepository:
         question: str,
         raw_answer: str,
         source: str,
+        symbol: str | None = None,
+        levels: Levels | None = None,
+        score: float | None = None,
     ) -> None:
         record = StryxCallRecord(
             tenant_id=tenant_id,
@@ -68,9 +78,66 @@ class SqlAlchemyStryxCallRepository:
             reasoning=call.reasoning,
             raw_answer=raw_answer,
             source=source if source in ("live", "mock") else "live",
+            symbol=symbol,
+            direction=levels.direction if levels else None,
+            entry_low=_dec(levels.entry_low) if levels else None,
+            entry_high=_dec(levels.entry_high) if levels else None,
+            stop_level=_dec(levels.stop) if levels else None,
+            target1_level=_dec(levels.target1) if levels else None,
+            target2_level=_dec(levels.target2) if levels else None,
+            score=_dec(score),
         )
         async with self._db.session() as session:
             session.add(record)
+
+    async def pending(self, tenant_id: TenantId, *, days: int) -> tuple[PendingCall, ...]:
+        stmt = (
+            select(StryxCallRecord)
+            .where(
+                StryxCallRecord.tenant_id == tenant_id,
+                StryxCallRecord.status == Status.LIVE.value,
+                StryxCallRecord.graded_at.is_(None),
+                StryxCallRecord.symbol.is_not(None),
+                StryxCallRecord.stop_level.is_not(None),
+                StryxCallRecord.created_at >= _ist_day_start_utc() - timedelta(days=days),
+            )
+            .order_by(StryxCallRecord.created_at)
+        )
+        async with self._db.read_session() as session:
+            records = (await session.execute(stmt)).scalars().all()
+            return tuple(_pending_of(r) for r in records if _gradeable(r))
+
+    async def record_outcome(self, call_id: str, outcome: Outcome) -> None:
+        stmt = (
+            update(StryxCallRecord)
+            .where(StryxCallRecord.id == UUID(call_id))
+            .values(
+                outcome=outcome.result,
+                outcome_points=_dec(outcome.points),
+                mfe_points=_dec(outcome.mfe),
+                mae_points=_dec(outcome.mae),
+                # Only a final outcome stops the call being re-graded.
+                graded_at=datetime.now(UTC) if outcome.final else None,
+            )
+        )
+        async with self._db.session() as session:
+            await session.execute(stmt)
+
+    async def graded(
+        self, tenant_id: TenantId, *, days: int
+    ) -> tuple[tuple[str | None, str, float | None], ...]:
+        stmt = select(
+            StryxCallRecord.entry_style, StryxCallRecord.outcome, StryxCallRecord.outcome_points
+        ).where(
+            StryxCallRecord.tenant_id == tenant_id,
+            StryxCallRecord.status == Status.LIVE.value,
+            StryxCallRecord.graded_at.is_not(None),
+            StryxCallRecord.outcome.is_not(None),
+            StryxCallRecord.created_at >= _ist_day_start_utc() - timedelta(days=days),
+        )
+        async with self._db.read_session() as session:
+            rows = (await session.execute(stmt)).all()
+        return tuple((style, str(outcome), _flt(points)) for style, outcome, points in rows)
 
     async def live_call_count_today(self, tenant_id: TenantId) -> int:
         stmt = (
@@ -111,7 +178,39 @@ def _to_entry(record: StryxCallRecord) -> JournalEntry:
         target2=record.target2,
         confidence=record.confidence,
         reasoning=record.reasoning,
+        direction=record.direction,
+        score=_flt(record.score),
+        outcome=record.outcome,
+        outcome_points=_flt(record.outcome_points),
     )
+
+
+def _gradeable(r: StryxCallRecord) -> bool:
+    return r.entry_low is not None and r.entry_high is not None and r.stop_level is not None
+
+
+def _pending_of(r: StryxCallRecord) -> PendingCall:
+    return PendingCall(
+        id=str(r.id),
+        created_at=r.created_at,
+        symbol=r.symbol or "",
+        levels=Levels(
+            direction=r.direction or "long",
+            entry_low=float(r.entry_low or 0),
+            entry_high=float(r.entry_high or 0),
+            stop=float(r.stop_level or 0),
+            target1=_flt(r.target1_level),
+            target2=_flt(r.target2_level),
+        ),
+    )
+
+
+def _dec(value: float | None) -> Decimal | None:
+    return None if value is None else Decimal(str(round(value, 2)))
+
+
+def _flt(value: Decimal | None) -> float | None:
+    return None if value is None else float(value)
 
 
 # Structural check: the repository satisfies the port.

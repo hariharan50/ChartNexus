@@ -53,6 +53,13 @@ export interface StryxCallIdea {
   target2: string | null;
   confidence: string | null;
   reasoning: string | null;
+  direction: string | null;
+  score: string | null;
+  premiumEntry: string | null;
+  premiumStop: string | null;
+  premiumTarget: string | null;
+  /** Why the server's confluence gate downgraded a LIVE call, if it did. */
+  gate: string | null;
 }
 
 export type Block =
@@ -198,6 +205,13 @@ const CALL_KEYS: Record<string, keyof StryxCallIdea> = {
   confidence: 'confidence',
   conviction: 'confidence',
   reasoning: 'reasoning',
+  direction: 'direction',
+  score: 'score',
+  'premium entry': 'premiumEntry',
+  'premium sl': 'premiumStop',
+  'premium stop': 'premiumStop',
+  'premium target': 'premiumTarget',
+  gate: 'gate',
   status: 'status'
 };
 
@@ -234,7 +248,13 @@ export function parseCall(lines: string[]): { call: StryxCallIdea; hasStatus: bo
     target1: null,
     target2: null,
     confidence: null,
-    reasoning: null
+    reasoning: null,
+    direction: null,
+    score: null,
+    premiumEntry: null,
+    premiumStop: null,
+    premiumTarget: null,
+    gate: null
   };
   let hasStatus = false;
   let last: keyof StryxCallIdea | null = null;
@@ -255,6 +275,22 @@ export function parseCall(lines: string[]): { call: StryxCallIdea; hasStatus: bo
   }
   if (call.status === 'LIVE' && !(call.entry && call.stop)) call.status = 'NO_TRADE';
   return { call, hasStatus };
+}
+
+const GATE_LINE = /^\s*\**\s*Gate\s*\**\s*:\s*(.+?)\s*$/i;
+const WATCHING_LINE = /^\s*\**\s*Status\s*\**\s*:\s*\**\s*WATCHING/i;
+
+/** A gate note ("Gate: …" then "Status: WATCHING") right after a call, or null. */
+export function takeGate(lines: string[], start: number): { reason: string; next: number } | null {
+  let i = start;
+  while (i < lines.length && (lines[i] ?? '').trim() === '') i += 1;
+  const gate = GATE_LINE.exec(lines[i] ?? '');
+  if (!gate) return null;
+  const reason = (gate[1] ?? '').replace(/\*\*/g, '').split(/\.\s+Downgraded/i)[0] ?? '';
+  for (let j = i + 1; j < Math.min(lines.length, i + 4); j += 1) {
+    if (WATCHING_LINE.test(lines[j] ?? '')) return { reason: reason.trim(), next: j + 1 };
+  }
+  return null;
 }
 
 /**
@@ -362,6 +398,14 @@ export function parseAnswer(text: string, streaming = false): Block[] {
       const { body, next } = takeCall(lines, i + 1);
       i = next;
       const { call, hasStatus } = parseCall(body);
+      // The server's confluence gate appends "Gate: <why>" and a later
+      // "Status: WATCHING"; the last Status wins, as in the journal.
+      const gated = takeGate(lines, i);
+      if (gated) {
+        call.gate = gated.reason;
+        call.status = 'WATCHING';
+        i = gated.next;
+      }
       // Still streaming and no Status yet: the template is half-written.
       const pending = streaming && !hasStatus && i >= lines.length;
       blocks.push(pending ? { kind: 'callPending' } : { kind: 'call', call });

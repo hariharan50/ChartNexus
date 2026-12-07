@@ -291,13 +291,21 @@ export function CallCard({ call }: { call: StryxCallIdea }) {
   if (call.stop) tiles.push({ label: 'Stop loss', value: call.stop, tone: s.toneStop });
   if (call.target1) tiles.push({ label: 'Target 1', value: call.target1, tone: s.toneTarget });
   if (call.target2) tiles.push({ label: 'Target 2', value: call.target2, tone: s.toneTarget });
-  const meta = [call.entryStyle && `${call.entryStyle} entry`].filter(Boolean).join(' · ');
+  if (call.premiumEntry) tiles.push({ label: 'Premium entry', value: call.premiumEntry });
+  if (call.premiumStop)
+    tiles.push({ label: 'Premium SL', value: call.premiumStop, tone: s.toneStop });
+  if (call.premiumTarget)
+    tiles.push({ label: 'Premium target', value: call.premiumTarget, tone: s.toneTarget });
+  const meta = [call.entryStyle && `${call.entryStyle} entry`, call.direction]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <section className={cx(s.trade, callClass(call))} aria-label="STRYX call">
       <header className={s.tradeHead}>
         <span className={s.tradeLabel}>STRYX call</span>
         <span className={s.biasPill}>{CALL_WORD[call.status]}</span>
+        {call.score ? <span className={s.conviction}>Score {call.score}</span> : null}
         {call.confidence ? (
           <span className={s.conviction}>{call.confidence} confidence</span>
         ) : null}
@@ -305,6 +313,12 @@ export function CallCard({ call }: { call: StryxCallIdea }) {
       </header>
 
       {call.instrument ? <p className={s.callInstrument}>{call.instrument}</p> : null}
+
+      {call.gate ? (
+        <p className={s.noSetup} role="note">
+          Gate: {call.gate}. Downgraded to watching; it does not use a LIVE call.
+        </p>
+      ) : null}
 
       {tiles.length ? (
         <dl className={s.tiles}>

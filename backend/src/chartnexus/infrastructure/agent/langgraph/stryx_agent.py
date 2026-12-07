@@ -33,9 +33,15 @@ from chartnexus.contexts.stryx.application.ports import (
     ToolStarted,
     Turn,
 )
-from chartnexus.contexts.stryx.domain import compliance, entry_styles, persona
+from chartnexus.contexts.stryx.domain import (
+    call_template,
+    compliance,
+    confluence,
+    entry_styles,
+    persona,
+)
 from chartnexus.infrastructure.agent.langgraph.stryx_planner import classify_intent
-from chartnexus.infrastructure.agent.langgraph.tools import build_agent_tools
+from chartnexus.infrastructure.agent.langgraph.stryx_tools import build_stryx_tools
 from chartnexus.shared_kernel.types.identifiers import TenantId
 
 if TYPE_CHECKING:
@@ -53,6 +59,10 @@ _TOOL_TITLES: dict[str, str] = {
     "get_gamma_exposure": "Reading dealer gamma",
     "get_indicators": "Computing indicators",
     "get_market_status": "Checking market status",
+    "get_oi_change": "Reading OI change",
+    "get_volatility": "Reading VIX & IV",
+    "get_market_snapshot": "Reading the market snapshot",
+    "get_setup_scan": "Scanning structure & confluence",
 }
 
 # STRYX pulls the full read-only surface in one scan (~9 tools, one at a time,
@@ -68,11 +78,14 @@ class StryxLangGraphAgent:
         market: MarketServices,
         options: OptionsAnalyticsServices,
         disclaimer: bool = True,
+        direct_signals: bool = False,
     ) -> None:
         self._model = model
         self._market = market
         self._options = options
-        self._disclaimer = disclaimer
+        # Direct-signal mode states calls plainly, so it never appends the disclaimer.
+        self._disclaimer = disclaimer and not direct_signals
+        self._direct_signals = direct_signals
 
     @property
     def available(self) -> bool:
@@ -86,6 +99,9 @@ class StryxLangGraphAgent:
         history: list[Turn],
         *,
         cap_reached: bool,
+        track_record: str = "",
+        weak_styles: frozenset[str] = frozenset(),
+        live_blocked: str | None = None,
     ) -> AsyncIterator[AgentEvent]:
         model = self._model
         if model is None:  # transport should have gated on `available`
@@ -101,7 +117,15 @@ class StryxLangGraphAgent:
             return
 
         async for event in self._scan(
-            model, tenant_id, symbol, question, history, cap_reached=cap_reached
+            model,
+            tenant_id,
+            symbol,
+            question,
+            history,
+            cap_reached=cap_reached,
+            track_record=track_record,
+            weak_styles=weak_styles,
+            live_blocked=live_blocked,
         ):
             yield event
 
@@ -133,6 +157,9 @@ class StryxLangGraphAgent:
         history: list[Turn],
         *,
         cap_reached: bool,
+        track_record: str = "",
+        weak_styles: frozenset[str] = frozenset(),
+        live_blocked: str | None = None,
     ) -> AsyncIterator[AgentEvent]:
         """A setup hunt: the full tool-calling scan that emits a [STRYX CALL]."""
         from langgraph.errors import GraphRecursionError  # noqa: PLC0415
@@ -142,13 +169,20 @@ class StryxLangGraphAgent:
         # chips so the UI shows the framework it is reasoning through.
         yield StylesConsidered(titles=entry_styles.titles())
 
+        # The scan tool records its computed scores here; the gate below reads them.
+        state = confluence.ScanState()
         allowed = set(entry_styles.CORE_TOOLS)
         tools = [
             t
-            for t in build_agent_tools(tenant_id, self._market, self._options)
+            for t in build_stryx_tools(tenant_id, self._market, self._options, state)
             if t.name in allowed
         ]
-        system = persona.compose_system(cap_reached=cap_reached)
+        system = persona.compose_system(
+            cap_reached=cap_reached,
+            track_record=track_record,
+            live_blocked=live_blocked,
+            direct_signals=self._direct_signals,
+        )
         graph = create_react_agent(model, tools, prompt=system)
 
         messages = self._history_messages(history)
@@ -185,6 +219,14 @@ class StryxLangGraphAgent:
                 answer_parts.append(nudge)
 
         answer = "".join(answer_parts).strip()
+        # The gate, enforced in code: a LIVE call the setup scan does not back (score
+        # below the bar for its direction, time window closed, no scan run) is
+        # downgraded to WATCHING. The appended Status line is the last one, which is
+        # the one the journal and the call card read.
+        tail = _gate_tail(answer, state, weak_styles, live_blocked)
+        if tail:
+            yield TextDelta(text=tail)
+            answer = f"{answer}{tail}"
         # Compliance guardrail: every call carries the "paper-trade only" framing
         # even if the model omitted it. Disabled via CN_LLM_AGENT_DISCLAIMER=false.
         if self._disclaimer and compliance.needs_disclaimer(answer):
@@ -202,6 +244,33 @@ class StryxLangGraphAgent:
             HumanMessage(content=turn.text) if turn.role == "user" else AIMessage(content=turn.text)
             for turn in history
         ]
+
+
+def _gate_tail(
+    answer: str,
+    state: confluence.ScanState,
+    weak_styles: frozenset[str],
+    live_blocked: str | None,
+) -> str:
+    """The downgrade note to append, or "" when the call may stand as written."""
+    if not call_template.is_call(answer):
+        return ""
+    call = call_template.parse(answer)
+    if call.status is not call_template.Status.LIVE:
+        return ""
+    direction = confluence.direction_of(call.instrument)
+    if direction is None and call.direction:
+        upper = call.direction.upper()
+        direction = "long" if "LONG" in upper else "short" if "SHORT" in upper else None
+    reason = live_blocked or confluence.gate(
+        state, direction, style=call.entry_style, weak_styles=weak_styles
+    )
+    if reason is None:
+        return ""
+    return (
+        f"\n\nGate: {reason}. Downgraded to WATCHING: this is not a LIVE call and does "
+        "not use the daily budget.\nStatus: WATCHING"
+    )
 
 
 def _human(text: str) -> Any:

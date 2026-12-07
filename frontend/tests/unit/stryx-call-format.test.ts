@@ -41,7 +41,13 @@ describe('STRYX call parsing', () => {
         target1: '23,160',
         target2: '23,220',
         confidence: 'High',
-        reasoning: 'PCR up from 0.9 to 1.1 in 3 candles; calls at 23,100 shedding 1.2 lakh OI.'
+        reasoning: 'PCR up from 0.9 to 1.1 in 3 candles; calls at 23,100 shedding 1.2 lakh OI.',
+        direction: null,
+        score: null,
+        premiumEntry: null,
+        premiumStop: null,
+        premiumTarget: null,
+        gate: null
       }
     });
     expect(blocks[1]?.kind).toBe('disclaimer');

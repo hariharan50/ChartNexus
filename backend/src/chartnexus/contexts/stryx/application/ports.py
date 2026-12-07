@@ -31,6 +31,7 @@ from chartnexus.contexts.stryx.domain.agent import (
     Turn,
 )
 from chartnexus.contexts.stryx.domain.call_template import StryxCall
+from chartnexus.contexts.stryx.domain.grading import Levels, Outcome, PriceBar
 from chartnexus.shared_kernel.types.identifiers import TenantId
 
 __all__ = [
@@ -38,6 +39,8 @@ __all__ = [
     "AgentEvent",
     "AgentPort",
     "JournalEntry",
+    "PendingCall",
+    "PriceBarsPort",
     "Session",
     "SessionStorePort",
     "StylesConsidered",
@@ -63,6 +66,20 @@ class JournalEntry:
     target2: str | None
     confidence: str | None
     reasoning: str | None
+    direction: str | None = None
+    score: float | None = None
+    outcome: str | None = None
+    outcome_points: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class PendingCall:
+    """A LIVE call with readable levels whose outcome is not final yet."""
+
+    id: str
+    created_at: datetime
+    symbol: str
+    levels: Levels
 
 
 class AgentPort(Protocol):
@@ -82,6 +99,9 @@ class AgentPort(Protocol):
         history: list[Turn],
         *,
         cap_reached: bool,
+        track_record: str = "",
+        weak_styles: frozenset[str] = frozenset(),
+        live_blocked: str | None = None,
     ) -> AsyncIterator[AgentEvent]:
         """Hunt a setup on ``symbol``, streaming :class:`AgentEvent`s.
 
@@ -110,6 +130,9 @@ class TradeJournalPort(Protocol):
         question: str,
         raw_answer: str,
         source: str,
+        symbol: str | None = None,
+        levels: Levels | None = None,
+        score: float | None = None,
     ) -> None:
         """Record a call (any status) for this tenant's trading day."""
         ...
@@ -120,4 +143,26 @@ class TradeJournalPort(Protocol):
 
     async def today(self, tenant_id: TenantId) -> tuple[JournalEntry, ...]:
         """Every call logged for this tenant today (IST), newest first."""
+        ...
+
+    async def pending(self, tenant_id: TenantId, *, days: int) -> tuple[PendingCall, ...]:
+        """LIVE calls from the last ``days`` days with levels and no final outcome."""
+        ...
+
+    async def record_outcome(self, call_id: str, outcome: Outcome) -> None:
+        """Store a call's (possibly provisional) outcome."""
+        ...
+
+    async def graded(
+        self, tenant_id: TenantId, *, days: int
+    ) -> tuple[tuple[str | None, str, float | None], ...]:
+        """(entry_style, outcome, points) for final-graded LIVE calls in the window."""
+        ...
+
+
+class PriceBarsPort(Protocol):
+    async def minute_bars(
+        self, tenant_id: TenantId, symbol: str, since: datetime
+    ) -> tuple[PriceBar, ...]:
+        """One-minute bars of ``symbol``'s underlying from ``since`` to now, oldest first."""
         ...

@@ -17,7 +17,7 @@ from __future__ import annotations
 from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from chartnexus.contexts.stryx.application.ports import AgentPort
+from chartnexus.contexts.stryx.application.ports import AgentPort, PriceBarsPort
 from chartnexus.infrastructure.agent.langgraph.market_liveness import has_live_market_data
 from chartnexus.infrastructure.agent.langgraph.user_llm import build_user_chat_model
 
@@ -57,4 +57,15 @@ async def build_stryx_agent(request: Request, session: AsyncSession, user_id: Us
         market=market,
         options=options,
         disclaimer=container.settings.llm.agent_disclaimer,
+        direct_signals=container.settings.llm.agent_direct_signals,
     )
+
+
+def build_stryx_price_bars(request: Request, session: AsyncSession) -> PriceBarsPort:
+    """The grader's one-minute bars, read through the caller's own broker."""
+    from chartnexus.contexts.market_data.api.dependencies import (  # noqa: PLC0415
+        build_market_services,
+    )
+    from chartnexus.infrastructure.stryx.price_bars import MarketPriceBars  # noqa: PLC0415
+
+    return MarketPriceBars(build_market_services(request, session))

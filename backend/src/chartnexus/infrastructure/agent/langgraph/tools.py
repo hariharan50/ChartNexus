@@ -69,15 +69,21 @@ def build_agent_tools(  # noqa: PLR0915 - one closure per tool, by design
     tenant_id: TenantId,
     market: MarketServices,
     options: OptionsAnalyticsServices,
+    *,
+    lock: asyncio.Lock | None = None,
 ) -> list[StructuredTool]:
-    """The full toolset for one request, bound to this tenant's providers."""
+    """The full toolset for one request, bound to this tenant's providers.
+
+    Pass ``lock`` to share the session lock with tools built elsewhere for the
+    same request (STRYX's scan tools), so no two ever touch the session at once.
+    """
 
     # All tools share the request's SQLAlchemy AsyncSession, which forbids
     # concurrent use. The model may call tools in parallel (Anthropic parallel
     # tool use), and LangGraph runs those concurrently — so serialise every tool
     # body on one lock. The reads are fast (mostly cached), so the cost of
     # running them one-at-a-time is negligible next to a DB-session collision.
-    lock = asyncio.Lock()
+    lock = lock or asyncio.Lock()
 
     def _serialise(fn: Callable[..., Awaitable[str]]) -> Callable[..., Awaitable[str]]:
         @functools.wraps(fn)

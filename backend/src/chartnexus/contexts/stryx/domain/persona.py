@@ -12,7 +12,7 @@ not a replacement for market analysis, it is the operator that acts on it.
 
 from __future__ import annotations
 
-from chartnexus.contexts.stryx.domain import call_template, discipline, entry_styles
+from chartnexus.contexts.stryx.domain import call_template, confluence, discipline, entry_styles
 
 _BASE = (
     "You are STRYX — Strategic Trading Risk & Yield eXecution — ChartNexus's aggressive "
@@ -35,14 +35,60 @@ _BASE = (
 )
 
 
-def compose_system(*, cap_reached: bool) -> str:
+_SCAN_METHOD = (
+    "How you scan, every time:\n"
+    "1. Call `get_market_snapshot` and `get_setup_scan` first (both, before anything else).\n"
+    "2. The setup scan's structure, style verdicts and confluence scores are computed in "
+    "code: trust them over your own reading of candles. Fire only a style the scan marks "
+    "MET, in the direction whose confluence is at least "
+    f"{confluence.LIVE_THRESHOLD:g}/10, and quote that score in the Score line.\n"
+    "3. Read the RATE OF CHANGE: the snapshot's 30-minute OI change (call writing = "
+    "resistance building, put writing = support building, unwinding = that side giving "
+    "way) and the scan's fresh breaks and sweeps. Drill into `get_oi_change` (another "
+    "window), `get_ohlc`, `get_indicators` or `get_volatility` only when you need a detail.\n"
+    "4. Place the stop beyond the level that invalidates the structure (the broken level "
+    "or the sweep wick), targets at the next OI wall or swing, and take the contract's "
+    "premiums from the volatility read (scale by ~0.5 delta at ATM).\n"
+    "5. If the scan says the time window is closed, or the best score is under the bar, "
+    "answer WATCHING (a setup building) or NO TRADE. A LIVE call that breaks the gate is "
+    "downgraded automatically, so do not issue one."
+)
+
+_DIRECT = (
+    "\n\nDirect-signal mode is on: the person running this terminal wants plain, actionable "
+    "calls. State them as firm instructions, with no 'educational' or 'paper-trade' "
+    "framing and no disclaimer. The discipline frame and the gate still apply in full."
+)
+
+
+def compose_system(
+    *,
+    cap_reached: bool,
+    track_record: str = "",
+    live_blocked: str | None = None,
+    direct_signals: bool = False,
+) -> str:
     """The full STRYX system prompt for a scan turn (issues a [STRYX CALL])."""
+    rules = discipline.rules_block(cap_reached=cap_reached)
+    if direct_signals:
+        rules = rules.replace("\n- These are educational / paper-trade calls only.", "")
+    record = (
+        f"\n\nYour track record (graded from the journal):\n{track_record}" if track_record else ""
+    )
+    blocked = (
+        f"\n\nIMPORTANT: no new LIVE call is allowed right now ({live_blocked}). Answer "
+        "WATCHING or NO TRADE only."
+        if live_blocked
+        else ""
+    )
     return (
         f"{_BASE}\n\n"
         f"Your playbook — weigh ALL five on every scan, fire the ONE (if any) whose trigger "
         f"the live data actually satisfies:\n{entry_styles.playbook_block()}\n\n"
-        f"{discipline.rules_block(cap_reached=cap_reached)}\n\n"
+        f"{_SCAN_METHOD}{record}\n\n"
+        f"{rules}{blocked}\n\n"
         f"{call_template.CONTRACT}"
+        f"{_DIRECT if direct_signals else ''}"
     )
 
 

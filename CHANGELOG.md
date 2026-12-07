@@ -20,6 +20,19 @@ changes are not recorded here.
   contract's premium entry, stop and target, a cancel condition and the data time.
 - **Direct signals switch** (`CN_LLM_AGENT_DIRECT_SIGNALS`, off by default): plain BUY/SELL
   calls without the educational framing, for the owner testing their own agents.
+- **STRYX scans before it calls.** Two new tools: a one-call market snapshot (spot, futures,
+  chain, max pain/PCR, gamma, 30-minute OI flow, VIX/IV) and a setup scan that computes
+  5m/15m/1h structure (BOS/CHoCH, liquidity sweeps, ADX, range expansion), checks each
+  entry style's trigger, and scores both directions out of 10.
+- **STRYX's gate is enforced in code.** A LIVE call needs a scan this turn, a score of at
+  least 7/10 in its direction (8 for a style with a weak record), and the trading window
+  (09:30 to 15:00 IST; no option buying after 14:30 on expiry day). Otherwise it is
+  downgraded to WATCHING and does not use the daily LIVE budget.
+- **STRYX grades its own calls.** LIVE calls store their underlying levels; the journal
+  grades them against 1-minute bars (target 2, target 1, stop, not triggered, or closed
+  flat) and feeds the 30-day win rate per entry style back into STRYX. The STRYX page shows
+  today's results and the 30-day record. The call card shows direction, score and premium
+  entry, stop and target.
 
 ### Fixed
 
@@ -29,6 +42,11 @@ changes are not recorded here.
 - **Hella no longer sees a simulated spot next to live data.** If a spot quote comes back
   simulated (a broker blip just after a restart), her tool retries once, then uses the live
   option chain's spot.
+
+### Upgrading
+
+- Run `alembic upgrade head` (head `e7a2c4f8b1d3`). The migration adds nullable columns to
+  `stryx_calls` only; it is safe while the previous release runs.
 
 ## [2.3.0] — 2026-12-07
 

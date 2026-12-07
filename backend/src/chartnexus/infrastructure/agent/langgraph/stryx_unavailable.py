@@ -28,11 +28,15 @@ class UnavailableStryxAgent:
         history: list[Turn],
         *,
         cap_reached: bool,
+        track_record: str = "",
+        weak_styles: frozenset[str] = frozenset(),
+        live_blocked: str | None = None,
     ) -> AsyncIterator[AgentEvent]:
         # Never invoked in practice — the transport gates on ``available`` and
         # returns 503 first. An empty async generator rather than a raise, so a
         # stray call degrades to "no answer" not a crash.
-        _ = (tenant_id, symbol, question, history, cap_reached)
+        _ = (tenant_id, symbol, question, history, cap_reached, track_record, weak_styles)
+        _ = live_blocked
         empty: tuple[AgentEvent, ...] = ()
         for event in empty:  # pragma: no cover
             yield event

@@ -46,7 +46,8 @@ one source of truth. Keep AGENTS.md current when something it describes changes.
     archived (it used to say "No session archived" once that contract expired).
   - Known, not fixed: the expiry label beside a past day counts days from today. Smart
     OI does not filter its archive by expiry in Live mode.
-- Dev DB is at Alembic head `d3e8a1f5c9b2` (2026-12-07, after SITT was downgraded out; backup
+- Dev DB is at Alembic head `e7a2c4f8b1d3` (2026-12-07, STRYX call outcomes; backup before it:
+  `backups/pre-stryx-outcomes-20261207.dump`). Before that, `d3e8a1f5c9b2` (after SITT was downgraded out; backup
   `backups/pre-sitt-removal-20261207.dump` holds the SITT tables). Trade Buddy pre-migration backup:
   `backups/pre-trade-buddy-per-user-20261118.dump` and
   `backend/var/trade_buddy_backup_20261118/` (both ignored by git).

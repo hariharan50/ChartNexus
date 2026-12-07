@@ -18,7 +18,10 @@ target are stored as free text, not numbers, because STRYX quotes zones
 
 from __future__ import annotations
 
-from sqlalchemy import CheckConstraint, Index, String, Text
+from datetime import datetime
+from decimal import Decimal
+
+from sqlalchemy import CheckConstraint, DateTime, Index, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from chartnexus.infrastructure.persistence.postgresql.base import (
@@ -51,6 +54,26 @@ class StryxCallRecord(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Ba
     # Whether the read behind the call was live or mock data.
     source: Mapped[str] = mapped_column(String(8), nullable=False)
 
+    # -- outcome tracking (2026-12-07) ---------------------------------------
+    # The underlying symbol, direction and numeric levels parsed at append time,
+    # so a grader can walk the bars without re-reading free text. Null for NO
+    # TRADE / WATCHING, and for older rows.
+    symbol: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    direction: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    entry_low: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    entry_high: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    stop_level: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    target1_level: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    target2_level: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    # The setup scan's confluence for the call's direction, as STRYX quoted it.
+    score: Mapped[Decimal | None] = mapped_column(Numeric(4, 1), nullable=True)
+    # What the market then did; null until graded.
+    outcome: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    outcome_points: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    mfe_points: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    mae_points: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    graded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
     __table_args__ = (
         Index(
             "ix_stryx_calls_lookup",
@@ -59,4 +82,9 @@ class StryxCallRecord(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Ba
         ),
         CheckConstraint("status in ('LIVE', 'NO_TRADE', 'WATCHING')", name="status_known"),
         CheckConstraint("source in ('live', 'mock')", name="source_known"),
+        CheckConstraint("direction in ('long', 'short')", name="direction_known"),
+        CheckConstraint(
+            "outcome in ('target2', 'target1', 'stop', 'not_triggered', 'expired')",
+            name="outcome_known",
+        ),
     )

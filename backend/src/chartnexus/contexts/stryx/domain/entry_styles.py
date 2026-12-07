@@ -26,20 +26,21 @@ GET_GAMMA_EXPOSURE = "get_gamma_exposure"
 GET_MARKET_STATUS = "get_market_status"
 GET_INDICATORS = "get_indicators"
 
-# STRYX reads the full read-only surface on a scan — its edge is reacting to the
-# *rate of change* across these (OI unwind, PCR ticking, volume spike), so it
-# wants the OI/PCR read, the price structure, and the momentum read together.
-CORE_TOOLS: tuple[str, ...] = (
-    GET_MARKET_STATUS,
-    GET_SPOT,
-    GET_FUTURES,
-    GET_OHLC,
-    GET_PREVIOUS_DAY_OHLC,
-    GET_INDICATORS,
-    GET_OPTION_CHAIN_SUMMARY,
-    GET_MAX_PAIN_AND_PCR,
-    GET_GAMMA_EXPOSURE,
-)
+GET_OI_CHANGE = "get_oi_change"
+GET_VOLATILITY = "get_volatility"
+# STRYX's own scan tools (infrastructure/agent/langgraph/stryx_tools.py).
+GET_MARKET_SNAPSHOT = "get_market_snapshot"
+GET_SETUP_SCAN = "get_setup_scan"
+
+# Every scan starts with these two: the snapshot gathers the whole read-only
+# surface in one call, and the setup scan computes structure, the style triggers
+# and the confluence score in code. STRYX's edge is the RATE OF CHANGE, which the
+# snapshot's 30-minute OI change and the scan's breaks and sweeps now carry.
+SCAN_TOOLS: tuple[str, ...] = (GET_MARKET_SNAPSHOT, GET_SETUP_SCAN)
+# Shared tools STRYX may drill into after the scan (a different OI window, the
+# raw candles, the indicator read, the full volatility table).
+DRILL_TOOLS: tuple[str, ...] = (GET_OI_CHANGE, GET_OHLC, GET_INDICATORS, GET_VOLATILITY)
+CORE_TOOLS: tuple[str, ...] = SCAN_TOOLS + DRILL_TOOLS
 
 
 @dataclass(frozen=True, slots=True)

@@ -35,6 +35,11 @@ class StryxCall:
     target2: str | None = None
     confidence: str | None = None
     reasoning: str | None = None
+    direction: str | None = None  # "LONG" / "SHORT" as written
+    score: str | None = None  # "7.5/10"
+    premium_entry: str | None = None
+    premium_stop: str | None = None
+    premium_target: str | None = None
 
 
 # The exact template STRYX must emit. Kept terse — it is both the instruction and
@@ -43,24 +48,35 @@ CONTRACT = (
     "Answer in EXACTLY this template and nothing outside it:\n"
     "[STRYX CALL]\n"
     "Instrument: <e.g. NIFTY 23100 CE, or '-' if no trade>\n"
+    "Direction: <LONG (CE) / SHORT (PE), or '-'>\n"
     "Entry Style: <one of Early / Breakout / Momentum / Liquidity / No-Retracement, or '-'>\n"
     "Trigger: <the condition that fired it, or why none did>\n"
-    "Entry: <price or zone, or '-'>\n"
-    "SL: <stop price — MANDATORY for a LIVE call, or '-'>\n"
-    "Target 1: <price, or '-'>\n"
-    "Target 2: <price, or '-'>\n"
+    "Score: <the setup scan's confluence for this direction, e.g. 7.5/10>\n"
+    "Entry: <UNDERLYING index level or zone, e.g. 25,735 - 25,750, or '-'>\n"
+    "SL: <UNDERLYING stop level — MANDATORY for a LIVE call, or '-'>\n"
+    "Target 1: <UNDERLYING level, or '-'>\n"
+    "Target 2: <UNDERLYING level, or '-'>\n"
+    "Premium Entry: <the contract's premium in rupees, or '-'>\n"
+    "Premium SL: <premium at the stop, or '-'>\n"
+    "Premium Target: <premium at Target 1, or '-'>\n"
     "Confidence: <High / Medium / Speculative, or '-'>\n"
     "Reasoning: <1-2 lines max, grounded in the numbers you read>\n"
     "Status: <LIVE / NO TRADE / WATCHING>\n\n"
-    "Rules for the template: a LIVE status REQUIRES both Entry and SL. If you have no edge, "
+    "Rules for the template: Entry, SL and Targets are always UNDERLYING index levels; the "
+    "premiums go in the Premium lines. A LIVE status REQUIRES both Entry and SL. If you have no edge, "
     "return Status: NO TRADE — say so as forcefully as you would a LIVE call. If a setup is "
     "building but not yet triggered, return Status: WATCHING."
 )
 
 _FIELD = {
     "instrument": r"Instrument",
+    "direction": r"Direction",
     "entry_style": r"Entry Style",
+    "score": r"Score",
     "entry": r"Entry",
+    "premium_entry": r"Premium\s*Entry",
+    "premium_stop": r"Premium\s*SL",
+    "premium_target": r"Premium\s*Target",
     "stop": r"SL",
     "target1": r"Target\s*1",
     "target2": r"Target\s*2",
@@ -81,8 +97,10 @@ def _field(label: str, text: str) -> str | None:
 
 
 def _status(text: str) -> Status:
-    m = re.search(r"^\s*Status\s*:\s*(.+?)\s*$", text, re.IGNORECASE | re.MULTILINE)
-    raw = (m.group(1) if m else "").strip().upper()
+    # The LAST status line wins: the agent's code gate appends "Status: WATCHING"
+    # after a LIVE call it downgrades, and that verdict must be the one journaled.
+    found = re.findall(r"^\s*Status\s*:\s*(.+?)\s*$", text, re.IGNORECASE | re.MULTILINE)
+    raw = (found[-1] if found else "").strip().upper()
     if "NO" in raw and "TRADE" in raw:
         return Status.NO_TRADE
     if raw.startswith("WATCH"):

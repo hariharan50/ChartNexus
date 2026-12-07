@@ -18,8 +18,10 @@ Not investment advice — educational / paper-trade only.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import AsyncIterator
+from contextlib import suppress
 from dataclasses import replace
 from typing import Annotated
 
@@ -41,6 +43,8 @@ from chartnexus.contexts.stryx.application.ports import (
     ToolStarted,
     Turn,
 )
+from chartnexus.contexts.stryx.application.stryx_service import GRADE_TIMEOUT_SECONDS
+from chartnexus.contexts.stryx.domain.grading import StyleRecord
 from chartnexus.infrastructure.observability.structured_logging import get_logger
 from chartnexus.infrastructure.transport.http.dependencies import CurrentPrincipal, Principal
 from chartnexus.shared_kernel.types.identifiers import TenantId
@@ -150,8 +154,16 @@ async def journal_today(
     instrument_id: InstrumentParam,
 ) -> JournalTodayResponse:
     _ = instrument_id
-    entries = await services.journal.today(principal.tenant_id)
-    return JournalTodayResponse.of(entries)
+    tenant = principal.tenant_id
+    # Grade first so the outcomes shown are current; a broker hiccup only means
+    # the chips lag, never a failed journal.
+    with suppress(Exception):
+        await asyncio.wait_for(services.agent.grade_pending(tenant), GRADE_TIMEOUT_SECONDS)
+    records: tuple[StyleRecord, ...] = ()
+    with suppress(Exception):
+        records = await services.agent.track_record(tenant)
+    entries = await services.journal.today(tenant)
+    return JournalTodayResponse.of(entries, records)
 
 
 def _require_available(services: StryxServices) -> None:

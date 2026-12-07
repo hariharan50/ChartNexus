@@ -122,6 +122,23 @@ export interface StryxJournalCall {
   target2: string | null;
   confidence: string | null;
   reasoning: string | null;
+  direction?: 'long' | 'short' | null;
+  score?: number | null;
+  /** Graded result; null until graded. Provisional while the session is open. */
+  outcome?: StryxOutcome | null;
+  outcome_points?: number | null;
+}
+
+export type StryxOutcome = 'target2' | 'target1' | 'stop' | 'not_triggered' | 'expired';
+
+/** One entry style's record over the last 30 days of graded LIVE calls. */
+export interface StryxStyleRecord {
+  style: string;
+  graded: number;
+  wins: number;
+  win_rate: number;
+  avg_points: number;
+  weak: boolean;
 }
 
 /** Today's STRYX journal + the remaining LIVE-call budget (drives the UI chip). */
@@ -130,6 +147,7 @@ export interface StryxJournalToday {
   cap: number;
   remaining: number;
   calls: StryxJournalCall[];
+  track_record?: StryxStyleRecord[];
 }
 
 /** A tool Hella reached for while answering, shown as a chip in her bubble. */

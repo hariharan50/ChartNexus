@@ -135,6 +135,28 @@ cd backend  && uv run alembic check                                 # models vs 
   testing on their own account only. Never turn it on for a deployment with other users
   (Open items 3, SEBI).
 
+## STRYX: scan, gate, grade
+
+- **Tools** (`infrastructure/agent/langgraph/stryx_tools.py`): `get_market_snapshot` (one
+  call for the whole board) and `get_setup_scan`, which fetches 5m/15m/1h candles plus OI
+  flow, walls, net GEX and VIX/IV and computes everything in pure domain code:
+  `contexts/stryx/domain/structure.py` (swings, BOS/CHoCH, sweeps, ATR, ADX, expansion)
+  and `confluence.py` (score out of 10 per direction, style triggers, time filter, gate).
+- **The gate runs after the answer** (`stryx_agent._gate_tail`): a LIVE call with no scan
+  this turn, a score under `LIVE_THRESHOLD` (7; 8 for a weak style), or outside 09:30 to
+  15:00 IST (14:30 on expiry day) gets a `Gate:` line and a final `Status: WATCHING`.
+  The journal and the UI both take the **last** Status line. Don't trust the model to
+  enforce a number the code can compute.
+- **Grading** (`domain/grading.py`, `StryxService.grade_pending`): LIVE calls store their
+  underlying levels (`stryx_calls.entry_low … target2_level`, migration `e7a2c4f8b1d3`).
+  Before each scan and on `GET /journal/today` the service grades ungraded calls from the
+  last 7 days against 1-minute bars (`infrastructure/stryx/price_bars.py`, never mock
+  bars). A bar touching stop and target counts as the stop. Target 1 stays provisional
+  until the session closes. Grading is capped at 8 s and never blocks a scan.
+- **Track record**: 30 days per entry style, triggered calls only; a style with ≥10 graded
+  calls winning <40% is "weak". It goes into STRYX's prompt and raises its gate.
+- `CN_LLM_AGENT_DIRECT_SIGNALS` also drops STRYX's paper-trade wording.
+
 ## Options Lab: Historical mode and Gamma Exposure
 
 - **Historical mode replays the expiry the day archived.** The archive holds the
@@ -205,7 +227,7 @@ request, with its code, migrations and `sitt_*` tables (backup:
 ## Database and migrations
 
 - Alembic, one folder per context under `backend/migrations/versions/`. **Current head:
-  `d3e8a1f5c9b2`** (Trade Buddy per user; SITT's five migrations were removed with it on
+  `e7a2c4f8b1d3`** (STRYX call outcomes, on top of `d3e8a1f5c9b2` Trade Buddy per user; SITT's five migrations were removed with it on
   2026-12-07). Models are auto-discovered.
 - The database URL env var is **`CN_DB_URL`** (prefix `CN_DB_`). Point Alembic at a scratch
   copy with it before a round-trip test; a wrong name silently targets the dev DB.

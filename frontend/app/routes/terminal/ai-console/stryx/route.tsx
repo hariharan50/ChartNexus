@@ -8,6 +8,7 @@ import { cx } from '$shared/ui/cx';
 import { INSTRUMENTS } from '../ai-console-data';
 import ChatApp, { type ChatStream } from '../agent/ChatApp';
 import { STRYX_AGENT } from '../agent/chat-agent';
+import { describeOutcome, recordSummary } from './call-record';
 import s from './route.module.css';
 import type { Route } from './+types/route';
 
@@ -63,7 +64,12 @@ export default function StryxAgent() {
       offline={availability.data?.available === false}
       liveData={availability.data?.live_data !== false}
       initialSymbol={INSTRUMENTS[0].symbol}
-      topExtra={(symbol) => <CallBudget symbol={symbol} />}
+      topExtra={(symbol) => (
+        <>
+          <CallBudget symbol={symbol} />
+          <CallRecord symbol={symbol} />
+        </>
+      )}
       onTurnEnd={onTurnEnd}
     />
   );
@@ -81,6 +87,26 @@ function CallBudget({ symbol }: { symbol: string }) {
       title={`LIVE calls STRYX can still issue today on ${symbol}`}
     >
       {symbol} · {remaining}/{cap} LIVE calls left
+    </span>
+  );
+}
+
+/** Today's graded LIVE calls and STRYX's 30-day record, from the journal. */
+function CallRecord({ symbol }: { symbol: string }) {
+  const journal = useStryxJournalTodayQuery(symbol);
+  const data = journal.data;
+  if (!data) return null;
+  const today = data.calls
+    .filter((call) => call.status === 'LIVE' && call.outcome)
+    .map(describeOutcome);
+  const summary = recordSummary(data.track_record ?? []);
+  if (!today.length && !summary) return null;
+  const detail = (data.track_record ?? [])
+    .map((r) => `${r.style}: ${r.wins}/${r.graded} won${r.weak ? ' (weak)' : ''}`)
+    .join('\n');
+  return (
+    <span className={s.budget} title={detail || 'Graded LIVE calls today'}>
+      {[today.length ? `Today ${today.join(' · ')}` : null, summary].filter(Boolean).join(' · ')}
     </span>
   );
 }

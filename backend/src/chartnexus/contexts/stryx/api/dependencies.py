@@ -19,6 +19,7 @@ from chartnexus.contexts.stryx.application.ports import SessionStorePort, TradeJ
 from chartnexus.contexts.stryx.application.stryx_service import StryxService
 from chartnexus.infrastructure.agent.langgraph.build_stryx import (
     build_stryx_agent,
+    build_stryx_price_bars,
     has_live_market_data,
 )
 from chartnexus.infrastructure.persistence.postgresql.repositories.stryx.call_repository import (
@@ -53,7 +54,9 @@ async def build_stryx_services(
     journal = SqlAlchemyStryxCallRepository(container.database)
     sessions = StryxRedisSessionStore(container.redis, principal.tenant_id)
     return StryxServices(
-        agent=StryxService(agent=agent, journal=journal),
+        agent=StryxService(
+            agent=agent, journal=journal, price_bars=build_stryx_price_bars(request, session)
+        ),
         sessions=sessions,
         journal=journal,
         live_data=await has_live_market_data(request, session, principal.tenant_id),
