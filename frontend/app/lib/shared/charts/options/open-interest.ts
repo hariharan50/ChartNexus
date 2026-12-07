@@ -126,7 +126,12 @@ function overlays(input: OpenInterestInput, theme: ChartTheme) {
       lineStyle: { color: theme.marker, type: 'dashed', width: 1.5 },
       label: {
         show: true,
-        position: 'start',
+        // At the top, not the foot: anchored at the start the chip sat on the
+        // strike labels and hid the one beside spot ("257… Spot: 25768").
+        // Dropped one chip-height below Max Pain's, as on the Max Pain chart,
+        // so the two stack instead of covering each other when they are close.
+        position: 'end',
+        offset: [0, 22],
         formatter: `Spot: ${Math.round(spot)}`,
         color: theme.spotLabelText,
         backgroundColor: theme.spotLabelBg,

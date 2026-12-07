@@ -98,8 +98,10 @@ line says what happened to each symbol:
 | `skipped_empty` / `failed` | no strikes came back / the fetch raised (`failure_reasons` says why) |
 
 Outside 09:15–15:40 IST every tick logs `ingest_tick_skipped reason=market_closed`,
-which is normal. Indices the connected broker does not list (e.g. `FOCIT` and
-`NIFTYFPI` under Kite) stay on mock data all day.
+which is normal. An index the connected broker does not list stays on mock data all
+day, and the instrument picker shows a "Simulated" warning for it. (`FOCIT` and
+`NIFTYFPI` were wrongly in that state under Kite until 2026-12-07: their spot names
+were missing from `INDEX_SPOTS`.)
 
 ## 3b. Futures board capture — the Future Lab archive
 

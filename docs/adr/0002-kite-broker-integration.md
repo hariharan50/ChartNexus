@@ -147,9 +147,10 @@ every Kite connect and every morning.
   `/instruments/historical` per-interval range limits (60/100/200/400/2000 days
   assumed), the 06:00 IST logout, the ticker packet layouts (8/28/32/44/184),
   and that live values match Kite's own terminal.
-- **Indices Kite does not list.** `FOCIT` and `NIFTYFPI` are in the catalog
-  (from the FYERS symbol master) but have no Kite chain, so under Kite they fall
-  back to mock data every tick.
+- ~~**Indices Kite does not list.**~~ Wrong: Kite lists both `FOCIT` (BFO) and
+  `NIFTYFPI` (NFO), monthly only. Their chains were refused because `INDEX_SPOTS`
+  had no spot for them, so every tick fell back to mock. Fixed 2026-12-07 with
+  `NSE:NIFTY FPI 150` and `BSE:BSE FOCUSED IT`, read from the live dump.
 - ~~`compose.prod.yml` needs `CN_KITE_REDIRECT_URI`.~~ **Done** (`5a34d55`).
   Without it production failed `assert_deployment_safe()` and did not start.
 

@@ -322,7 +322,8 @@ IST. (An expired Kite connection is skipped, so a connected FYERS account
 carries the jobs until Kite is reconnected.) The archive stays empty by design
 until one is live. Connect under **Settings → Broker**. One or two
 symbols in `skipped_mock` while the rest are `written` means the broker does not
-list those indices (e.g. `FOCIT`, `NIFTYFPI` under Kite).
+list those indices, or `INDEX_SPOTS` in `infrastructure/brokers/kite/instruments.py`
+lacks their spot name (the cause for `FOCIT` and `NIFTYFPI` until 2026-12-07).
 
 If a broker connects mid-session, that tick's log shows `purged_mock` for symbols
 that had mock frames earlier in the day — they are deleted so the day never

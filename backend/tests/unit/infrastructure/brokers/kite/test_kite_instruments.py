@@ -123,6 +123,10 @@ class TestNaming:
             ("MIDCPNIFTY", ("NSE", "NIFTY MID SELECT")),
             ("SENSEX", ("BSE", "SENSEX")),
             ("INDIAVIX", ("NSE", "INDIA VIX")),
+            # Listed monthly on NFO / BFO under a longer spot name. Missing,
+            # their chains were refused and the pages ran on mock all day.
+            ("NIFTYFPI", ("NSE", "NIFTY FPI 150")),
+            ("FOCIT", ("BSE", "BSE FOCUSED IT")),
             ("reliance", ("NSE", "RELIANCE")),
         ],
     )

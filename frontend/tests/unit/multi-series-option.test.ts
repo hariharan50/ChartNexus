@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   buildMultiSeriesOption,
   seriesColor,
-  SERIES_PALETTE
+  SERIES_PALETTE,
+  wholePointAxis
 } from '../../app/lib/shared/charts/options/multi-series';
 import type { ChartTheme } from '../../app/lib/shared/charts/theme/types';
 
@@ -163,5 +164,23 @@ describe('series colours', () => {
 
   it('follow position in the selection, so the sidebar chips act as one legend', () => {
     expect(seriesColor(0)).not.toBe(seriesColor(1));
+  });
+});
+
+describe('wholePointAxis', () => {
+  const line = (values: (number | null)[]) => ({ id: 'x', label: 'x', color: '#fff', values });
+
+  it('floors index-level ticks at one point, so a quiet future never repeats a label', () => {
+    // NIFTYFPI on 2026-12-07 moved under 2 points and the axis printed
+    // "1,526 1,526 1,526 1,525".
+    expect(wholePointAxis([1525.2, 1525.6, null, 1526.1], [], [])).toBe(true);
+  });
+
+  it('stays off when a premium shares the axis, which can trade below one rupee', () => {
+    expect(wholePointAxis([25_800], [], [line([0.45, 1.2])])).toBe(false);
+  });
+
+  it('stays off with nothing to measure', () => {
+    expect(wholePointAxis([null], [], [])).toBe(false);
   });
 });

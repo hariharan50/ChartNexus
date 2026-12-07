@@ -35,6 +35,12 @@ INDEX_SPOTS: dict[str, tuple[str, str]] = {
     "NIFTYNXT50": ("NSE", "NIFTY NEXT 50"),
     "SENSEX": ("BSE", "SENSEX"),
     "BANKEX": ("BSE", "BANKEX"),
+    # Monthly-only option indices. Zerodha lists their options (NFO / BFO) but
+    # the spot under a longer display name; without these two rows the chain
+    # had no spot to centre on, was refused, and the pages fell back to mock.
+    # Names read from the live instrument dump on 2026-12-07.
+    "NIFTYFPI": ("NSE", "NIFTY FPI 150"),
+    "FOCIT": ("BSE", "BSE FOCUSED IT"),
     "INDIAVIX": ("NSE", "INDIA VIX"),
 }
 

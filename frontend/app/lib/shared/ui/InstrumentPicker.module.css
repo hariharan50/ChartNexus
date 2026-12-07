@@ -189,3 +189,19 @@
   color: var(--cn-text-muted);
   font-size: var(--cn-text-sm);
 }
+
+/* Simulated-data warning under the pill. Amber, not red: nothing is broken,
+   but nothing on the page is real either. */
+.simulated {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--cn-radius-sm);
+  border: 1px solid color-mix(in srgb, var(--cn-warning) 45%, transparent);
+  background: color-mix(in srgb, var(--cn-warning) 10%, transparent);
+  color: var(--cn-text-muted);
+  font-size: var(--cn-text-sm);
+  line-height: 1.4;
+}

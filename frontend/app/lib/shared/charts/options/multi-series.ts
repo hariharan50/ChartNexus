@@ -298,6 +298,22 @@ function pointsOf(xs: number[], values: (number | null)[]): [number, number | nu
   return xs.map((x, index) => [x, values[index] ?? null]);
 }
 
+/**
+ * Whether everything on the price axis is an index level (100 or more), so
+ * its ticks should never be closer than one point. A premium can sit below
+ * 1, and a floor of 1 would flatten it, so any small value turns this off.
+ */
+export function wholePointAxis(
+  futures: (number | null)[],
+  priceLines: SeriesLine[],
+  sharedLines: SeriesLine[]
+): boolean {
+  const values = [futures, ...priceLines.map((l) => l.values), ...sharedLines.map((l) => l.values)]
+    .flat()
+    .filter((v): v is number => v != null && Number.isFinite(v));
+  return values.length > 0 && values.every((v) => Math.abs(v) >= 100);
+}
+
 export function buildMultiSeriesOption(
   input: MultiSeriesInput,
   theme: ChartTheme
@@ -410,6 +426,11 @@ export function buildMultiSeriesOption(
         // Dashed and faint. Gridlines are for reading a value off, not for
         // looking at, and solid rules compete with the series for attention.
         splitLine: { lineStyle: { color: theme.grid, type: 'dashed' } },
+        // An index level is labelled in whole points. Over a quiet session the
+        // future can move under 2 points, and the auto-scaler then picks ticks
+        // 0.2 apart that all round to the same label ("1,526 1,526 1,526").
+        // A 1-point floor keeps every label distinct.
+        ...(wholePointAxis(futures, priceLines, sharedAxis ? lines : []) ? { minInterval: 1 } : {}),
         axisLabel: { color: theme.axis, fontSize: 11, formatter: formatPrice }
       },
       {

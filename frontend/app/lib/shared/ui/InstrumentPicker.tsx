@@ -1,7 +1,9 @@
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useInstruments } from '$contexts/instrument-catalog/queries';
+import { useSpotQuery } from '$contexts/market-data/queries';
 import { filterInstruments, toPickerEntries } from '$contexts/instrument-catalog/search';
 import type { InstrumentKind } from '$contexts/instrument-catalog/types';
+import DataSourceBadge from '$shared/ui/DataSourceBadge';
 import SymbolAvatar from '$shared/ui/SymbolAvatar';
 import { cx } from '$shared/ui/cx';
 import IconChevronDown from '$shared/ui/icons/IconChevronDown';
@@ -57,6 +59,12 @@ export default function InstrumentPicker({
   const listId = useId();
 
   const { instruments, isLoading } = useInstruments(kind ? { kind } : {});
+  // Every chart page picks its instrument here, so this is the one place that
+  // can say, on all of them, when the numbers are not real. A page's own green
+  // "live" dot means only that the feed is polling: on 2026-12-07 NIFTYFPI ran
+  // on simulated prices for a whole morning under that dot. One small spot
+  // poll, cached and shared by every picker showing the same instrument.
+  const simulated = useSpotQuery(value).data?.provenance.source === 'mock';
 
   const entries = useMemo(() => toPickerEntries(instruments), [instruments]);
   // Typing stays instant; the 120-row filter renders behind it at low priority.
@@ -196,6 +204,16 @@ export default function InstrumentPicker({
           </button>
         </span>
       </div>
+
+      {simulated ? (
+        <p className={s.simulated} role="status">
+          <DataSourceBadge source="mock" compact />
+          <span>
+            {value} is on simulated prices, not real market data. Connect or reconnect your broker
+            to see live values.
+          </span>
+        </p>
+      ) : null}
 
       {open ? (
         <div className={s.panel}>
