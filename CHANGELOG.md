@@ -9,6 +9,11 @@ changes are not recorded here.
 
 ## [Unreleased]
 
+## [2.4.0] — 2026-12-07
+
+Smarter AI agents: Hella reads OI flow and volatility, STRYX scans, scores and grades
+its own calls.
+
 ### Added
 
 - **Hella reads the recent OI flow.** New `get_oi_change` tool: which strikes saw call or

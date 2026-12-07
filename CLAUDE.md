@@ -33,9 +33,18 @@ one source of truth. Keep AGENTS.md current when something it describes changes.
 
 ## Handoff status (2026-12-07)
 
-- Branch `main`, in step with `origin` and `backup` at `bcf9ac9` (pushed 2026-12-07).
-  Push to `origin` and `backup` only when the user asks.
-- **Latest work (2026-12-05), all committed and pushed:**
+- Branch `main`, released as **v2.4.0** (tag `v2.4.0`, GitHub Release marked Latest) and
+  pushed to `origin` and `backup` on 2026-12-07. Push only when the user asks.
+- **v2.4.0 (2026-12-07):**
+  - `6be3adf`: Hella gets `get_oi_change` and `get_volatility`, a sharper trade card
+    (NO TRADE, confidence, premiums, cancel-if, data time) and clear error messages.
+  - `b51a5b5`: STRYX scans before it calls (snapshot + setup scan), a confluence gate
+    enforced in code (≥7/10, 09:30 to 15:00 IST) and outcome grading with a 30-day track
+    record per entry style. Not yet seen live: a gate downgrade of a real LIVE call and
+    the first graded result (STRYX made no LIVE call on 7 Dec; the test ran at 14:59).
+  - The user's `backend/.env` has `CN_LLM_AGENT_DIRECT_SIGNALS=true` (owner testing, their
+    choice). Never set it for a deployment with other users.
+- **Earlier work (2026-12-05), all committed and pushed:**
   - `bc7824f`: Hella, STRYX, HUGIN and MME100 refuse to answer without a live broker
     (user choice: "block until a broker is live").
   - `8e1bc38`: Gamma Exposure behaviour read: regime card, key levels with Pin and Max
