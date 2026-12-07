@@ -62,7 +62,7 @@ export type Block =
   /** The closing "not investment advice" line. */
   | { kind: 'disclaimer'; text: Inline[] };
 
-/** The same check as `sitt/format.ts::safeLink`: http(s) only. */
+/** A link is kept only if it is http(s); anything else (javascript:, data:) is dropped. */
 export function safeHref(href: string): string | null {
   try {
     const url = new URL(href);

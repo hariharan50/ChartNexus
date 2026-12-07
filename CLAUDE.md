@@ -46,16 +46,15 @@ one source of truth. Keep AGENTS.md current when something it describes changes.
     archived (it used to say "No session archived" once that contract expired).
   - Known, not fixed: the expiry label beside a past day counts days from today. Smart
     OI does not filter its archive by expiry in Live mode.
-- Dev DB is at Alembic head `3d7b1e5f2c84` (SITT phase 5, 2026-12-05; Phase 6 has no table; backups
-  `backups/pre-sitt-phase{1,2,3,4}-20261204.dump`, `pre-sitt-phase{5,6}-20261205.dump`). Trade Buddy pre-migration backup:
+- Dev DB is at Alembic head `d3e8a1f5c9b2` (2026-12-07, after SITT was downgraded out; backup
+  `backups/pre-sitt-removal-20261207.dump` holds the SITT tables). Trade Buddy pre-migration backup:
   `backups/pre-trade-buddy-per-user-20261118.dump` and
   `backend/var/trade_buddy_backup_20261118/` (both ignored by git).
 - The user's own account owns the imported legacy Trade Buddy state and the real
   Telegram connection. Their real Kite connection is live and expires at 06:00 IST daily.
-- **SITT status (2026-12-05):** Phases 0–6 are complete, committed as `bca086e` and pushed
-  to `origin` and `backup`. No AI, no alerts and no per-user data in SITT (user decision; Lock Plan removed too).
-  Phases 7 and 8 were dropped by the user: SITT ends at Phase 6. Status in
-  `docs/sitt/HANDOFF.md`.
+- **SITT removed (2026-12-07, user decision):** "I need v2.2.0 and its latest features; I
+  don't need SITT." Code, pages, migrations and `sitt_*` tables are gone; every other
+  post-2.2.0 change (Gamma Exposure read, historical expiry fix, AI Console updates) stays.
 - Earlier, set by the user: verify live Kite values and Trade Buddy end to end during
   market hours (see AGENTS.md → Open items 1). Act only on their explicit instructions.
 - Design history from earlier sessions is in `docs/adr/` and in commit message bodies.

@@ -164,21 +164,11 @@ WhatsApp (CallMeBot), connected in the app.
 - `uv run chartnexus-trade-buddy import-legacy --email <user>` copies old single-operator
   JSON files into one account.
 
-## SITT — Super Intelligence Trade Terminal
+## SITT was removed (2026-12-07)
 
-One shared pre-market / live / review terminal for NIFTY and SENSEX at `/sitt`,
-**open to every signed-in user** ([ADR 0003](docs/adr/0003-sitt-terminal.md)). Everything is shared: SITT keeps
-**no per-user data**, and has **no AI features and no alerts** (owner decision); don't add
-an LLM, Telegram or per-user path to it. Phases 0–6 are complete (`bca086e`); Phases 7
-and 8 were dropped by the owner. Status and next steps are in
-[`docs/sitt/HANDOFF.md`](docs/sitt/HANDOFF.md); the spec is in `docs/sitt/SPEC.md`.
-
-- Context `contexts/sitt` (pure engines in `domain/`), adapters in
-  `infrastructure/sitt`, bridge `build_sitt.py`, loop `entrypoints/sitt_runtime.py`,
-  CLI `chartnexus-sitt [run-slot <slot>]`. Tables are `sitt_*`, with no tenant or user column.
-- **Never reads orders, trades, positions or holdings.** The Discipline Guard was
-  dropped on purpose; `tests/architecture/test_sitt_no_orders.py` enforces it.
-- Integration tests that build the app should pass `sitt={"enabled": False}`.
+The SITT terminal (`/sitt`, added in `bca086e` after v2.2.0) was removed at the owner's
+request, with its code, migrations and `sitt_*` tables (backup:
+`backups/pre-sitt-removal-20261207.dump`). Don't bring it back unless the owner asks.
 
 ## Admins and the API monitor
 
@@ -202,7 +192,8 @@ and 8 were dropped by the owner. Status and next steps are in
 ## Database and migrations
 
 - Alembic, one folder per context under `backend/migrations/versions/`. **Current head:
-  `3d7b1e5f2c84`** (SITT phase 5: day records; Phase 6 added no table). Models are auto-discovered.
+  `d3e8a1f5c9b2`** (Trade Buddy per user; SITT's five migrations were removed with it on
+  2026-12-07). Models are auto-discovered.
 - The database URL env var is **`CN_DB_URL`** (prefix `CN_DB_`). Point Alembic at a scratch
   copy with it before a round-trip test; a wrong name silently targets the dev DB.
 - Every migration starts with the repo's checklist header: safe while the old release
@@ -280,4 +271,7 @@ and 8 were dropped by the owner. Status and next steps are in
 4. `ExchangeCalendar` takes a holiday set but nothing fills it for market-wide jobs.
 5. Ops gaps: no metrics (`metrics.py` and `prometheus.yml` are empty), no off-site
    backups, 4 empty CI workflows, no uptime monitor.
-6. `FOCIT` and `NIFTYFPI` have no Kite option chain and run on mock data under Kite.
+6. ~~`FOCIT` and `NIFTYFPI` run on mock data under Kite.~~ Fixed 2026-12-07: Kite lists
+   both (monthly options on NFO / BFO); `INDEX_SPOTS` now maps their spots to
+   `NSE:NIFTY FPI 150` and `BSE:BSE FOCUSED IT`. Any page on simulated prices now says so
+   under the instrument picker.

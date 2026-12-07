@@ -273,8 +273,8 @@ class KiteMarketDataProvider:
     ) -> CandleSeries:
         """Candles between ``start`` and ``end``, split into Kite's per-interval spans.
 
-        Market data only (the historical endpoint). Used by SITT's resumable
-        1-minute backfill, which asks for one span at a time.
+        Market data only (the historical endpoint). A caller backfilling in
+        steps can ask for one span at a time.
         """
         name, max_days = _HISTORY_INTERVALS[interval]
         listing = self._listing(instrument)

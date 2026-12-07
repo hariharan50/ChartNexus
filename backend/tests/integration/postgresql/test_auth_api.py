@@ -39,7 +39,6 @@ def settings() -> Settings:
         },
         security={"cookie_secure": False},
         # No live Yahoo/FRED sweep from a test run.
-        sitt={"enabled": False},
     )
 
 

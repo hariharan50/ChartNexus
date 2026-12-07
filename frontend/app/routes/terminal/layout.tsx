@@ -145,12 +145,6 @@ const nav: NavItem[] = [
         href: '/global-index-analysis',
         icon: IconGlobe,
         desc: 'World benchmarks & the Indian open'
-      },
-      {
-        label: 'SITT — Super Intelligence Trade Terminal',
-        href: '/sitt',
-        icon: IconBolt,
-        desc: 'Pre-market, live & review terminal'
       }
     ]
   },

@@ -586,26 +586,6 @@ class TradeBuddySettings(_Section):
         return value
 
 
-class SittSettings(_Section):
-    """SITT — Super Intelligence Trade Terminal (ADR 0003).
-
-    One shared view, open to every signed-in user, with no per-user data,
-    no AI and no alerts. The loop runs the IST slot table in ``contexts/sitt/domain/schedule.py``; in
-    deployed environments it will run as ``chartnexus-sitt``. It reads market
-    data only.
-    """
-
-    model_config = _section_config("SITT_")
-
-    enabled: bool = True
-    #: LOCAL-only auto-start inside the API lifespan, like the other workers.
-    in_process: bool = True
-    #: Run one macro sweep at startup so the ticker is not empty until the
-    #: next 15-minute slot.
-    sweep_on_start: bool = True
-    request_timeout_seconds: float = Field(default=10.0, gt=0)
-
-
 class CatalogSettings(_Section):
     """The instrument-catalog refresh worker.
 
@@ -774,7 +754,6 @@ class Settings(BaseSettings):
     messaging: MessagingSettings = Field(default_factory=MessagingSettings)
     report: ReportSettings = Field(default_factory=ReportSettings)
     trade_buddy: TradeBuddySettings = Field(default_factory=TradeBuddySettings)
-    sitt: SittSettings = Field(default_factory=SittSettings)
     catalog: CatalogSettings = Field(default_factory=CatalogSettings)
     futures_oi: FuturesOpenInterestSettings = Field(default_factory=FuturesOpenInterestSettings)
     futures_history: FuturesBoardHistorySettings = Field(

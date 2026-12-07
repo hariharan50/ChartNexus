@@ -25,7 +25,6 @@ from chartnexus.contexts.options_analytics.api.router import router as options_l
 from chartnexus.contexts.realtime_delivery.api.router import router as realtime_router
 from chartnexus.contexts.report.api.router import router as report_router
 from chartnexus.contexts.signals.api.router import router as signals_router
-from chartnexus.contexts.sitt.api.router import router as sitt_router
 from chartnexus.contexts.stryx.api.router import router as stryx_router
 from chartnexus.contexts.trade_buddy.api.router import router as trade_buddy_router
 
@@ -51,7 +50,6 @@ _ROUTERS: tuple[APIRouter, ...] = (
     realtime_router,
     trade_buddy_router,
     api_monitor_router,
-    sitt_router,
 )
 
 

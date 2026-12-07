@@ -9,6 +9,18 @@ changes are not recorded here.
 
 ## [Unreleased]
 
+### Removed
+
+- SITT (Super Intelligence Trade Terminal, `/sitt`): its page, API, background loop,
+  `chartnexus-sitt` CLI and `sitt_*` tables. It was added after 2.2.0 and never released.
+
+### Fixed
+
+- NIFTYFPI and FOCIT read live Kite option chains instead of simulated data (their spot
+  names were missing). A page on simulated prices now says so under the instrument picker.
+- MultiStrike charts no longer repeat axis labels on a quiet future; the Open Interest
+  chart's Spot label no longer covers a strike.
+
 ## [2.2.0] — 2026-12-03
 
 Red-orange brand colour across the app, a Red Orange light theme, a

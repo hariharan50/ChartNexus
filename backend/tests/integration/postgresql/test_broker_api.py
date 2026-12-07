@@ -82,7 +82,6 @@ def settings() -> Settings:
         auth={"jwt_signing_key": "integration-test-signing-key-long-enough"},
         security={"cookie_secure": False},
         # No live Yahoo/FRED sweep from a test run.
-        sitt={"enabled": False},
     )
 
 
