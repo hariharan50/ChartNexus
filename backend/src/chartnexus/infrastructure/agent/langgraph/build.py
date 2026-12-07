@@ -60,4 +60,5 @@ async def build_langgraph_agent(
         market=market,
         options=options,
         disclaimer=container.settings.llm.agent_disclaimer,
+        direct_signals=container.settings.llm.agent_direct_signals,
     )

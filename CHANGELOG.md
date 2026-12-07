@@ -9,6 +9,27 @@ changes are not recorded here.
 
 ## [Unreleased]
 
+### Added
+
+- **Hella reads the recent OI flow.** New `get_oi_change` tool: which strikes saw call or
+  put writing and unwinding over the last 15, 30 or 60 minutes, with the future's move.
+- **Hella reads volatility.** New `get_volatility` tool: India VIX and its day change, ATM
+  IV against recent sessions, put-call skew, premiums for the strikes near ATM, the
+  straddle's expected move, and whether premiums are cheap or expensive.
+- **Sharper trade card.** Hella can say NO TRADE, and the card shows confidence, the
+  contract's premium entry, stop and target, a cancel condition and the data time.
+- **Direct signals switch** (`CN_LLM_AGENT_DIRECT_SIGNALS`, off by default): plain BUY/SELL
+  calls without the educational framing, for the owner testing their own agents.
+
+### Fixed
+
+- **The AI Console says what went wrong.** "Could not reach Hella" is replaced by the real
+  reason: the server is offline, you were signed out, your Kite session expired, the broker
+  isn't responding, or the answer took too long.
+- **Hella no longer sees a simulated spot next to live data.** If a spot quote comes back
+  simulated (a broker blip just after a restart), her tool retries once, then uses the live
+  option chain's spot.
+
 ## [2.3.0] — 2026-12-07
 
 Gamma Exposure now reads what kind of day the options book is set up for, Historical

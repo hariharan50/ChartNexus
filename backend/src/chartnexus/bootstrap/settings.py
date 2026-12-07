@@ -261,6 +261,10 @@ class LLMSettings(_Section):
     # Appends the "educational, not investment advice" line to analytical agent
     # answers. Set CN_LLM_AGENT_DISCLAIMER=false to bypass it while testing.
     agent_disclaimer: bool = True
+    # Hella states plain BUY / SELL signals (no "illustrative" framing, no
+    # disclaimer). For an operator testing the agent on their own account; keep it
+    # off for any deployment with other users. CN_LLM_AGENT_DIRECT_SIGNALS=true.
+    agent_direct_signals: bool = False
 
     # OpenRouter is the OpenAI wire protocol pointed at an aggregator, so model
     # IDs are namespaced (e.g. "anthropic/claude-3.7-sonnet") and won't match the

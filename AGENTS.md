@@ -122,6 +122,19 @@ cd backend  && uv run alembic check                                 # models vs 
 - The option-chain archive never mixes real and simulated data for one symbol-day. Live
   data arriving after mock purges that day's mock frames; mock after live is skipped.
 
+- **Hella's toolset** (`infrastructure/agent/langgraph/tools.py`, names in
+  `contexts/copilot/domain/skills.py`): spot, futures, OHLC, previous day, chain summary,
+  max pain/PCR, gamma, indicators, market status, plus `get_oi_change` (per-strike
+  writing/unwinding over the last N minutes, from the Multi OI archive; maths in
+  `domain/oi_change.py`) and `get_volatility` (India VIX, ATM IV, skew, premiums near ATM,
+  straddle move, cheap/expensive verdict; maths in `domain/volatility.py`). The trade card
+  (```trade block, `answer-format.ts`) accepts `NO TRADE`, `confidence`, `premium_*`,
+  `cancel_if` and `as_of`.
+- **Direct signals:** `CN_LLM_AGENT_DIRECT_SIGNALS=true` makes Hella state plain BUY/SELL
+  calls (no "illustrative" framing, no disclaimer). Default **false**; it is for the owner
+  testing on their own account only. Never turn it on for a deployment with other users
+  (Open items 3, SEBI).
+
 ## Options Lab: Historical mode and Gamma Exposure
 
 - **Historical mode replays the expiry the day archived.** The archive holds the

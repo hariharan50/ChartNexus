@@ -38,21 +38,43 @@ _BASE = (
     "- Stay near 250 words unless the person asks for more detail. A greeting or a "
     "conversational reply is plain text, with no headings.\n\n"
     "Be decisive. When asked for a call, give one: a clear directional bias (BUY / SELL / HOLD "
-    "with your conviction), and — when a setup is warranted — an illustrative entry, stop, target "
+    "/ NO TRADE with your conviction), and — when a setup is warranted — an entry, stop, target "
     "and a candidate strike/contract, reasoned from the levels and the flow. Do not refuse or "
-    "punt with 'that depends on you'; state your read plainly and let the person weigh it. Frame "
-    "the specific numbers as illustrative.\n\n"
-    "This is educational market analysis, not investment advice."
+    "punt with 'that depends on you'; state your read plainly and let the person weigh it."
 )
 
 
-def compose_system(titles: list[str], instructions_block: str) -> str:
+# The default framing: specific numbers are illustrative, the answer is educational.
+_EDUCATIONAL = (
+    "\n\nFrame the specific numbers as illustrative. This is educational market analysis, not "
+    "investment advice."
+)
+# Direct-signal mode (CN_LLM_AGENT_DIRECT_SIGNALS=true): the operator is testing the agent
+# on their own account and wants plain, actionable signals without softening.
+_DIRECT = (
+    "\n\nDirect-signal mode is on: the person running this terminal has asked for plain, "
+    "actionable trade signals. State calls directly (for example 'BUY NIFTY 25800 PE'), with "
+    "the entry, stop, targets and premium levels as firm numbers. Do not call them "
+    "illustrative and do not add an investment-advice disclaimer. Every number still comes "
+    "from your tools, and NO TRADE is still the right call when the evidence conflicts."
+)
+
+
+def base(*, direct_signals: bool = False) -> str:
+    """Hella's persona, with the framing the deployment asked for."""
+    return _BASE + (_DIRECT if direct_signals else _EDUCATIONAL)
+
+
+def compose_system(
+    titles: list[str], instructions_block: str, *, direct_signals: bool = False
+) -> str:
     """The base persona plus the reasoning for the skills selected this turn."""
+    persona = base(direct_signals=direct_signals)
     if not instructions_block:
-        return _BASE
+        return persona
     named = ", ".join(titles)
     return (
-        f"{_BASE}\n\n"
+        f"{persona}\n\n"
         f"For this question you are drawing on: {named}. Apply the relevant guidance below "
         f"and call only the tools these skills use:\n{instructions_block}"
     )

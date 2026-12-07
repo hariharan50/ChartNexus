@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { AgentStreamEvent } from '$contexts/signals/api';
+import { AgentStreamError, type AgentStreamEvent } from '$contexts/signals/api';
 import { isReadOnly, newChat, titleFrom, uid, type ChatStore } from '$contexts/signals/chat-store';
 import type { ChatMessage, ChatTool, HellaChat } from '$contexts/signals/types';
 import AgentInfoWindow from '../components/AgentInfoWindow';
@@ -147,14 +147,16 @@ export default function ChatApp({
         (event) => applyEvent(agentId, event, patch, sessionRef, setSession),
         controller.signal
       );
-    } catch {
+    } catch (error) {
       patch(agentId, (msg) => ({
         ...msg,
         text:
           msg.text ||
           (controller.signal.aborted
             ? '*Stopped.*'
-            : 'Sorry — I could not reach Hella just now. Please try again.'),
+            : error instanceof AgentStreamError
+              ? error.message
+              : `Sorry — I could not reach ${agent.name} just now. Please try again.`),
         streaming: false
       }));
     } finally {

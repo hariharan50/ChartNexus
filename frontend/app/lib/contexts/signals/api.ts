@@ -134,13 +134,13 @@ async function driveSse<E>(
 ): Promise<void> {
   const body = JSON.stringify({ question, session_id: sessionId });
 
-  let response = await postStream(path, body, signal);
+  let response = await reach(path, body, signal);
   if (response.status === 401) {
     const refreshed = await refreshOnce();
-    if (refreshed) response = await postStream(path, body, signal);
+    if (refreshed) response = await reach(path, body, signal);
   }
   if (!response.ok || !response.body) {
-    throw new Error(`Agent stream failed (${response.status})`);
+    throw new AgentStreamError(await failureMessage(response), response.status);
   }
 
   const reader = response.body.getReader();
@@ -172,6 +172,58 @@ async function driveSse<E>(
       }
       boundary = buffer.indexOf('\n\n');
     }
+  }
+}
+
+/**
+ * A stream that failed before any answer: the message says what to do about it.
+ * `status` is 0 when the server could not be reached at all.
+ */
+export class AgentStreamError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'AgentStreamError';
+    this.status = status;
+  }
+}
+
+export const SERVER_OFFLINE_MESSAGE =
+  "The ChartNexus server isn't responding. Start the backend (port 8000) and try again.";
+
+/** `postStream`, with a network failure turned into an {@link AgentStreamError}. */
+async function reach(path: string, body: string, signal?: AbortSignal): Promise<Response> {
+  try {
+    return await postStream(path, body, signal);
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new AgentStreamError(SERVER_OFFLINE_MESSAGE, 0);
+  }
+}
+
+/**
+ * What to tell the user about a failed response. The API's own `detail` wins
+ * (it already explains "connect your broker" or "no model configured"); a bare
+ * gateway error means the dev proxy or nginx could not reach the backend.
+ */
+export async function failureMessage(response: Response): Promise<string> {
+  try {
+    const payload = (await response.json()) as { detail?: unknown };
+    if (typeof payload.detail === 'string' && payload.detail.trim()) return payload.detail;
+  } catch {
+    // Not JSON: a proxy page or an empty body. Fall through to the status.
+  }
+  switch (response.status) {
+    case 401:
+      return 'You have been signed out. Sign in again, then ask.';
+    case 502:
+    case 504:
+      return SERVER_OFFLINE_MESSAGE;
+    case 503:
+      return 'The server is starting up or busy. Try again in a moment.';
+    default:
+      return `The server returned an error (${response.status}). Try again.`;
   }
 }
 

@@ -164,13 +164,15 @@ function BlockView({ block }: { block: Block }): ReactNode {
 const BIAS_CLASS: Record<TradeIdea['bias'], string | undefined> = {
   BUY: s.buy,
   SELL: s.sell,
-  HOLD: s.hold
+  HOLD: s.hold,
+  NO_TRADE: s.hold
 };
 
 const BIAS_WORD: Record<TradeIdea['bias'], string> = {
   BUY: 'Buy',
   SELL: 'Sell',
-  HOLD: 'Hold'
+  HOLD: 'Hold',
+  NO_TRADE: 'No trade'
 };
 
 /** The ```trade block as a card: bias, then entry / stop / targets, then R:R. */
@@ -181,6 +183,12 @@ export function TradeCard({ idea }: { idea: TradeIdea }) {
   if (idea.stop) tiles.push({ label: 'Stop loss', value: idea.stop, tone: s.toneStop });
   if (idea.target) tiles.push({ label: 'Target', value: idea.target, tone: s.toneTarget });
   if (idea.target2) tiles.push({ label: 'Target 2', value: idea.target2, tone: s.toneTarget });
+  const premiums: { label: string; value: string; tone?: string | undefined }[] = [];
+  if (idea.premiumEntry) premiums.push({ label: 'Premium entry', value: idea.premiumEntry });
+  if (idea.premiumStop)
+    premiums.push({ label: 'Premium stop', value: idea.premiumStop, tone: s.toneStop });
+  if (idea.premiumTarget)
+    premiums.push({ label: 'Premium target', value: idea.premiumTarget, tone: s.toneTarget });
 
   return (
     <section className={cx(s.trade, BIAS_CLASS[idea.bias])} aria-label="Trade idea">
@@ -189,6 +197,9 @@ export function TradeCard({ idea }: { idea: TradeIdea }) {
         <span className={s.biasPill}>{BIAS_WORD[idea.bias]}</span>
         {idea.conviction ? (
           <span className={s.conviction}>{idea.conviction} conviction</span>
+        ) : null}
+        {idea.confidence ? (
+          <span className={s.conviction}>Confidence {idea.confidence}</span>
         ) : null}
         {meta ? <span className={s.tradeMeta}>{meta}</span> : null}
       </header>
@@ -208,7 +219,20 @@ export function TradeCard({ idea }: { idea: TradeIdea }) {
         <p className={s.noSetup}>No trade for now: wait for a cleaner setup.</p>
       )}
 
-      {idea.riskReward || idea.contract ? (
+      {premiums.length ? (
+        <dl className={s.tiles} aria-label="Option premium levels">
+          {premiums.map((tile) => (
+            <div key={tile.label} className={s.tile}>
+              <dt className={s.tileLabel}>{tile.label}</dt>
+              <dd className={cx(s.tileValue, tile.tone)}>
+                <TileValue value={tile.value} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+
+      {idea.riskReward || idea.contract || idea.cancelIf || idea.asOf ? (
         <footer className={s.tradeFoot}>
           {idea.riskReward ? (
             <span>
@@ -220,6 +244,12 @@ export function TradeCard({ idea }: { idea: TradeIdea }) {
               Contract <strong>{idea.contract}</strong>
             </span>
           ) : null}
+          {idea.cancelIf ? (
+            <span>
+              Cancel if <strong>{idea.cancelIf}</strong>
+            </span>
+          ) : null}
+          {idea.asOf ? <span>Data {idea.asOf}</span> : null}
         </footer>
       ) : null}
     </section>

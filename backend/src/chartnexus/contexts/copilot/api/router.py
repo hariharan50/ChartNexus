@@ -202,7 +202,7 @@ async def _events(
 _GENERIC_ERROR = "Sorry — I couldn't answer that just now."
 
 
-def _error_message(exc: Exception) -> str:
+def _error_message(exc: Exception) -> str:  # noqa: PLR0911 - one message per failure kind
     """Turn a provider failure into a message the user can act on.
 
     The common real-world cause is the user's own LLM key being out of credits,
@@ -211,6 +211,20 @@ def _error_message(exc: Exception) -> str:
     phantom bug. Anything unrecognised stays generic.
     """
     text = str(exc).lower()
+    # Broker failures carry a stable `code` (broker_connections' errors); read it
+    # by attribute so this context doesn't import another one.
+    code = getattr(exc, "code", None)
+    if code == "broker_rejected":
+        if "session" in text or "token" in text:
+            return (
+                "Your broker session has expired (a Kite login lapses at 06:00 IST every "
+                "day). Reconnect in Settings → Broker, then ask again."
+            )
+        return "Your broker rejected the request. Check the connection in Settings → Broker."
+    if code in {"broker_unavailable", "upstream_unavailable"}:
+        return "Your broker isn't responding right now. Wait a moment and ask again."
+    if isinstance(exc, TimeoutError) or "timed out" in text or "timeout" in text:
+        return "That took too long to answer. Try again, or ask about one thing at a time."
     if "credit balance" in text or "billing" in text or "insufficient" in text:
         return (
             "Your Anthropic API key has run out of credits. Add credits or update "

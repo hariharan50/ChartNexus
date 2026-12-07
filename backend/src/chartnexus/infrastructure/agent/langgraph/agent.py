@@ -50,14 +50,16 @@ _TOOL_TITLES: dict[str, str] = {
     "get_gamma_exposure": "Reading dealer gamma",
     "get_indicators": "Computing indicators",
     "get_market_status": "Checking market status",
+    "get_oi_change": "Reading OI change",
+    "get_volatility": "Reading VIX & IV",
 }
 
 # Ceiling on graph super-steps (each model turn and each tool batch is one),
 # so a misbehaving model cannot loop forever. A broad "analyse everything"
-# question selects all skills and can call ~9 tools one at a time — that alone is
-# ~19 super-steps — so this must clear that with headroom, not the langgraph
+# question selects all skills and can call ~11 tools one at a time — that alone is
+# ~23 super-steps — so this must clear that with headroom, not the langgraph
 # default of 25 minus our earlier 12.
-_RECURSION_LIMIT = 40
+_RECURSION_LIMIT = 48
 
 
 class LangGraphAgent:
@@ -68,11 +70,14 @@ class LangGraphAgent:
         market: MarketServices,
         options: OptionsAnalyticsServices,
         disclaimer: bool = True,
+        direct_signals: bool = False,
     ) -> None:
         self._model = model
         self._market = market
         self._options = options
-        self._disclaimer = disclaimer
+        # Direct-signal mode states calls plainly, so it never appends the disclaimer.
+        self._disclaimer = disclaimer and not direct_signals
+        self._direct_signals = direct_signals
 
     @property
     def available(self) -> bool:
@@ -110,7 +115,9 @@ class LangGraphAgent:
             if t.name in allowed
         ]
         system = persona.compose_system(
-            skills.titles_for(selected), skills.instructions_block(selected)
+            skills.titles_for(selected),
+            skills.instructions_block(selected),
+            direct_signals=self._direct_signals,
         )
         graph = create_react_agent(self._model, tools, prompt=system)
 

@@ -25,6 +25,8 @@ GET_MAX_PAIN_AND_PCR = "get_max_pain_and_pcr"
 GET_GAMMA_EXPOSURE = "get_gamma_exposure"
 GET_MARKET_STATUS = "get_market_status"
 GET_INDICATORS = "get_indicators"
+GET_OI_CHANGE = "get_oi_change"
+GET_VOLATILITY = "get_volatility"
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,9 +57,20 @@ SKILLS: tuple[Skill, ...] = (
             "positioning, below leans bearish; max pain is where the most option value "
             "expires worthless (a magnet into expiry); the gamma flip is where dealer "
             "hedging switches from stabilising to amplifying. Weigh change-in-OI, not "
-            "just the absolute level."
+            "just the absolute level. `get_oi_change` shows what writers did in the last N "
+            "minutes (call writing = resistance building, put writing = support "
+            "building, unwinding = that side giving way): lead with the recent flow, not "
+            "only the day totals. `get_volatility` gives India VIX, ATM IV, skew and "
+            "whether premiums are cheap or expensive."
         ),
-        tools=(GET_OPTION_CHAIN_SUMMARY, GET_MAX_PAIN_AND_PCR, GET_GAMMA_EXPOSURE, GET_SPOT),
+        tools=(
+            GET_OPTION_CHAIN_SUMMARY,
+            GET_MAX_PAIN_AND_PCR,
+            GET_GAMMA_EXPOSURE,
+            GET_OI_CHANGE,
+            GET_VOLATILITY,
+            GET_SPOT,
+        ),
     ),
     Skill(
         id="price_action_technical",
@@ -97,6 +110,7 @@ SKILLS: tuple[Skill, ...] = (
             GET_PREVIOUS_DAY_OHLC,
             GET_OPTION_CHAIN_SUMMARY,
             GET_MAX_PAIN_AND_PCR,
+            GET_OI_CHANGE,
         ),
     ),
     Skill(
@@ -107,22 +121,32 @@ SKILLS: tuple[Skill, ...] = (
             "contract to consider"
         ),
         instructions=(
-            "After reading the structure and the OI, give a decisive illustrative setup: "
-            "a directional bias (BUY / SELL / HOLD with conviction), a reference entry near "
-            "a level, a stop beyond the nearest opposing level, a target at the next level "
-            "in the trade's direction, the resulting risk-reward, and a candidate "
-            "strike/contract that fits the bias. Present the numbers as illustrative — do "
-            "not refuse to give a call or defer the decision back to the user.\n"
+            "Before any call, read the structure (candles, indicators), the OI (chain, "
+            "max pain) AND the recent flow (`get_oi_change` over 15-30 min) AND the "
+            "volatility (`get_volatility`, which gives the real premiums). Then give a "
+            "decisive setup: a bias (BUY, SELL, HOLD or NO TRADE) with confidence, a "
+            "reference entry near a level, a stop beyond the nearest opposing level, a "
+            "target at the next level, the risk-reward, and a candidate contract that fits "
+            "the bias (BUY CE for an upside call, BUY PE for a downside call). Quote the "
+            "contract's premium entry/stop/target from `get_volatility` prices, scaled "
+            "roughly by delta (~0.5 at ATM) from the spot levels. Say NO TRADE when the "
+            "signals conflict, the reward is under 1 : 1.5, or the market is closed: a "
+            "forced call is worse than none. Do not defer the decision back to the user.\n"
             "Layout, exactly in this order, and it replaces the general Levels / Option "
             "flow / Risk sections: your one bold lead line, then straight away a fenced "
-            "block whose language is "
-            "`trade`, one `key: value` per line, with these keys: bias (BUY, SELL or "
-            "HOLD), conviction (Low, Medium or High), instrument, entry (a level or a "
-            "range, numbers only: put a condition such as 'on a break' in Why), stop, target, target2 (optional), risk_reward (like 1 : 1.8), "
-            "contract (optional, like NIFTY 25750 CE · 8 Dec) and timeframe (Intraday or "
-            "Positional). Write numbers only from your tool results. For HOLD, write "
-            "entry, stop and target as `—`. Then `### Why` with 3-5 bullets that cite the "
-            "numbers behind the call, then `### What would invalidate it` with 1-3 bullets."
+            "block whose language is `trade`, one `key: value` per line, with these keys: "
+            "bias (BUY, SELL, HOLD or NO TRADE), conviction (Low, Medium or High), "
+            "confidence (like 6/10), instrument, entry (a level or a range, numbers only: "
+            "put a condition such as 'on a break' in Why), stop, target, target2 "
+            "(optional), risk_reward (like 1 : 1.8), contract (optional, like NIFTY 25750 "
+            "PE · 8 Dec), premium_entry, premium_stop, premium_target (optional, the "
+            "contract's premium in ₹), cancel_if (one short condition that voids the "
+            "call, like '5-min close above 25,935'), timeframe (Intraday or Positional) "
+            "and as_of (data time and source, like '14:05 IST · live'). Write numbers "
+            "only from your tool results. For HOLD or NO TRADE, write entry, stop, target "
+            "and the premiums as `—`. Then `### Why` with 3-5 bullets that cite the "
+            "numbers behind the call (include the recent OI flow and the VIX/IV read), "
+            "then `### What would invalidate it` with 1-3 bullets."
         ),
         tools=(
             GET_SPOT,
@@ -133,6 +157,8 @@ SKILLS: tuple[Skill, ...] = (
             GET_OPTION_CHAIN_SUMMARY,
             GET_MAX_PAIN_AND_PCR,
             GET_GAMMA_EXPOSURE,
+            GET_OI_CHANGE,
+            GET_VOLATILITY,
         ),
     ),
     Skill(

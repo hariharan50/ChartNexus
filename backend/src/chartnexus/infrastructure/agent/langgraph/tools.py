@@ -18,12 +18,13 @@ from __future__ import annotations
 import asyncio
 import functools
 from collections.abc import Awaitable, Callable
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any
 
 from langchain_core.tools import StructuredTool
 
-from chartnexus.contexts.copilot.domain import indicators, skills
+from chartnexus.contexts.copilot.domain import indicators, oi_change, skills, volatility
 from chartnexus.contexts.market_data.api.dependencies import MarketServices
 from chartnexus.contexts.market_data.application.queries import (
     HistoryQuery,
@@ -34,6 +35,7 @@ from chartnexus.contexts.market_data.domain.instruments import InstrumentSymbol
 from chartnexus.contexts.market_data.domain.market_data import (
     CandleInterval,
     CandleSeries,
+    DataSource,
     OptionChain,
 )
 from chartnexus.contexts.options_analytics.api.dependencies import OptionsAnalyticsServices
@@ -51,11 +53,19 @@ _INDICATOR_DAYS = {
 }
 # Need today + yesterday to read the previous session's OHLC.
 _MIN_DAILY_CANDLES = 2
+# OI-change windows the model may ask for, in minutes.
+_OI_CHANGE_MIN, _OI_CHANGE_MAX, _OI_CHANGE_DEFAULT = 5, 375, 30
+# Strikes either side of ATM to pull from the archive for OI change, and to
+# quote premiums for in the volatility read.
+_OI_CHANGE_WINDOW = 10
+_PREMIUM_STRIKES = 2
+_IV_HISTORY_DAYS = 90
+_IST = timezone(timedelta(hours=5, minutes=30))
 # Above this magnitude a value is a price (render whole); below, a ratio/%.
 _PRICE_MAGNITUDE = 100.0
 
 
-def build_agent_tools(
+def build_agent_tools(  # noqa: PLR0915 - one closure per tool, by design
     tenant_id: TenantId,
     market: MarketServices,
     options: OptionsAnalyticsServices,
@@ -82,7 +92,23 @@ def build_agent_tools(
 
     async def get_spot(symbol: str) -> str:
         """Current index spot (last traded price) with day change. `symbol`: NIFTY, BANKNIFTY, SENSEX."""
-        quote = await market.spot(QuoteQuery(tenant_id=tenant_id, instrument=_instrument(symbol)))
+        query = QuoteQuery(tenant_id=tenant_id, instrument=_instrument(symbol))
+        quote = await market.spot(query)
+        if quote.provenance.source is DataSource.MOCK:
+            # A broker blip with nothing cached yet (e.g. just after a restart)
+            # serves mock. Retry once, then fall back to the live chain's spot,
+            # rather than hand the model a simulated price next to live data.
+            quote = await market.spot(query)
+        if quote.provenance.source is DataSource.MOCK:
+            chain = await market.option_chain(
+                OptionChainQuery(tenant_id=tenant_id, instrument=_instrument(symbol))
+            )
+            if chain.provenance.source is not DataSource.MOCK:
+                return (
+                    f"{symbol} spot {_num(chain.spot_price)} "
+                    f"({_pct(chain.change_percent)}) [{chain.provenance.source.value}, "
+                    "from the option chain: the spot quote was unavailable]"
+                )
         return (
             f"{symbol} spot {_num(quote.price)} "
             f"({_signed(quote.change)}, {_pct(quote.change_percent)}) "
@@ -180,6 +206,37 @@ def build_agent_tools(
         )
         return _fmt_indicators(symbol, series)
 
+    async def get_oi_change(symbol: str, minutes: int = _OI_CHANGE_DEFAULT) -> str:
+        """How option OI changed over the last `minutes` (default 30; 5-375) per strike.
+
+        `symbol`: NIFTY, BANKNIFTY, SENSEX. Returns net call/put OI change, the
+        future's move, and the strikes with the biggest writing and unwinding on each
+        side. Use it to see what writers are doing NOW, not just the day's totals.
+        """
+        span = max(_OI_CHANGE_MIN, min(_OI_CHANGE_MAX, int(minutes)))
+        payload = await options.oi_series(
+            tenant_id, _instrument(symbol).value, interval="1m", window=_OI_CHANGE_WINDOW
+        )
+        return _fmt_oi_change(symbol, payload, span)
+
+    async def get_volatility(symbol: str) -> str:
+        """India VIX, ATM implied volatility, IV skew, option premiums near ATM and the
+        straddle's expected move, with a cheap / fair / expensive verdict on premiums.
+
+        `symbol`: NIFTY, BANKNIFTY, SENSEX. Use before suggesting any option buy or
+        sell: it gives the real premiums for entry and stop on a contract.
+        """
+        chain = await market.option_chain(
+            OptionChainQuery(tenant_id=tenant_id, instrument=_instrument(symbol))
+        )
+        try:
+            history = await options.iv_history(
+                tenant_id, _instrument(symbol).value, days=_IV_HISTORY_DAYS
+            )
+        except Exception:  # the history only sharpens the verdict; never fail the read
+            history = {}
+        return _fmt_volatility(symbol, chain, history)
+
     async def get_market_status() -> str:
         """Whether the exchange is open now, the session date, and the data source."""
         status = await market.status(tenant_id)
@@ -218,6 +275,16 @@ def build_agent_tools(
             get_indicators,
             skills.GET_INDICATORS,
             "Technical indicators (RSI, EMA20/50, VWAP, ATR, swing S/R) from candles.",
+        ),
+        (
+            get_oi_change,
+            skills.GET_OI_CHANGE,
+            "Per-strike OI writing / unwinding over the last N minutes.",
+        ),
+        (
+            get_volatility,
+            skills.GET_VOLATILITY,
+            "India VIX, ATM IV, skew, premiums near ATM, expected move, cheap/expensive.",
         ),
         (
             get_market_status,
@@ -294,6 +361,126 @@ def _fmt_chain(symbol: str, chain: OptionChain) -> str:
         f"Heaviest call OI (resistance): {calls or 'n/a'}. "
         f"Heaviest put OI (support): {puts or 'n/a'}."
     )
+
+
+def _fmt_oi_change(symbol: str, payload: dict[str, Any], minutes: int) -> str:
+    quality = str(payload.get("data_quality") or "empty")
+    times = [_parse_ts(t) for t in payload.get("t") or []]
+    if quality == "empty" or len(times) < 2 or any(t is None for t in times):  # noqa: PLR2004
+        return (
+            f"{symbol}: no intraday OI history yet today (archive {quality}), so OI change "
+            "over time is unavailable. Use the day totals from the OI tools instead."
+        )
+    change = oi_change.compute(
+        [t for t in times if t is not None],
+        list(payload.get("fut") or []),
+        list(payload.get("contracts") or []),
+        minutes,
+    )
+    if change is None:
+        return f"{symbol}: not enough OI captures to measure a change."
+
+    def rows(items: tuple[oi_change.ContractChange, ...]) -> str:
+        return ", ".join(f"{c.strike:g} {c.change:+,}" for c in items) or "none"
+
+    note = ""
+    if quality != "intraday":
+        note = " (estimated: archive not running, change is from the session open)"
+    elif change.minutes + 1 < minutes:
+        note = f" (only {change.minutes} min of captures available)"
+    fut = ""
+    if change.future_start is not None and change.future_end is not None:
+        fut = (
+            f"; future {_num(change.future_start)} → {_num(change.future_end)} "
+            f"({change.future_end - change.future_start:+,.1f})"
+        )
+    return (
+        f"{symbol} OI change {change.start.astimezone(_IST):%H:%M}→"
+        f"{change.end.astimezone(_IST):%H:%M} IST, "
+        f"{change.minutes} min{note}, expiry {payload.get('expiry_date') or 'n/a'}, "
+        f"ATM {_num(payload.get('atm_strike'))}{fut}. "
+        f"Net call OI {change.call_change:+,}, net put OI {change.put_change:+,} "
+        f"→ {oi_change.bias(change)}. "
+        f"Call writing: {rows(change.call_adds)}. Call unwinding: {rows(change.call_cuts)}. "
+        f"Put writing: {rows(change.put_adds)}. Put unwinding: {rows(change.put_cuts)}. "
+        f"(lot size {payload.get('lot_size') or 'n/a'}; OI in units)"
+    )
+
+
+def _fmt_volatility(symbol: str, chain: OptionChain, history: dict[str, Any]) -> str:
+    atm = chain.atm_strike
+    ladder = sorted(row.strike for row in chain.strikes)
+    near: list[str] = []
+    atm_call = atm_put = None
+    if atm is not None and atm in ladder:
+        i = ladder.index(atm)
+        rows = {row.strike: row for row in chain.strikes}
+        for strike in ladder[max(0, i - _PREMIUM_STRIKES) : i + _PREMIUM_STRIKES + 1]:
+            row = rows[strike]
+            if strike == atm:
+                atm_call, atm_put = row.call, row.put
+            ce = (
+                f"CE {_num(row.call.last_price)} (IV {_iv(row.call.implied_volatility)})"
+                if row.call
+                else "CE n/a"
+            )
+            pe = (
+                f"PE {_num(row.put.last_price)} (IV {_iv(row.put.implied_volatility)})"
+                if row.put
+                else "PE n/a"
+            )
+            near.append(f"{_num(strike)}: {ce}, {pe}")
+
+    def f(value: Decimal | None) -> float | None:
+        return None if value is None else float(value)
+
+    call_iv = f(atm_call.implied_volatility) if atm_call else None
+    put_iv = f(atm_put.implied_volatility) if atm_put else None
+    straddle = volatility.expected_move(
+        f(atm_call.last_price) if atm_call else None, f(atm_put.last_price) if atm_put else None
+    )
+    spot = float(chain.spot_price)
+    move = (
+        f"ATM straddle {straddle:,.1f} → expected move ±{straddle:,.0f} pts "
+        f"(±{straddle / spot * 100:.2f}%) to expiry"
+        if straddle is not None and spot
+        else "straddle n/a"
+    )
+    sk = volatility.skew(call_iv, put_iv)
+    skew_text = (
+        f"skew (put IV - call IV) {sk:+.2f} pts ({'puts bid: downside fear' if sk > 0 else 'calls bid: upside chase' if sk < 0 else 'flat'})"
+        if sk is not None
+        else "skew n/a"
+    )
+    atm_iv = (
+        (call_iv + put_iv) / 2 if call_iv is not None and put_iv is not None else call_iv or put_iv
+    )
+    sessions = [
+        float(s["iv"]) for s in history.get("sessions") or [] if isinstance(s, dict) and s.get("iv")
+    ]
+    ctx = volatility.iv_context(sessions, atm_iv)
+    avg = f"{ctx.average:.2f}%" if ctx.average is not None else "n/a"
+    vix_chg = _pct(chain.india_vix_change_percent)
+    return (
+        f"{symbol} volatility (expiry {chain.expiry}, spot {_num(chain.spot_price)}) "
+        f"[{chain.provenance.source.value}]: India VIX {_num(chain.india_vix)} ({vix_chg} today); "
+        f"ATM {_num(atm)} IV {_iv(atm_iv)} vs {len(sessions)}-session average {avg}; {skew_text}; "
+        f"{move}. {volatility.verdict(ctx, f(chain.iv_percentile))}. "
+        f"Premiums near ATM: {'; '.join(near) or 'n/a'}."
+    )
+
+
+def _iv(value: Decimal | float | None) -> str:
+    return "n/a" if value is None else f"{float(value):.2f}%"
+
+
+def _parse_ts(value: object) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
 
 
 def _num(value: Decimal | float | int | None) -> str:

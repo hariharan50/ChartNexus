@@ -19,8 +19,10 @@ export type Inline =
   | { kind: 'link'; text: string; href: string };
 
 export interface TradeIdea {
-  bias: 'BUY' | 'SELL' | 'HOLD';
+  bias: 'BUY' | 'SELL' | 'HOLD' | 'NO_TRADE';
   conviction: string | null;
+  /** "6/10". */
+  confidence: string | null;
   instrument: string | null;
   entry: string | null;
   stop: string | null;
@@ -28,6 +30,14 @@ export interface TradeIdea {
   target2: string | null;
   riskReward: string | null;
   contract: string | null;
+  /** The contract's premium levels, in rupees. */
+  premiumEntry: string | null;
+  premiumStop: string | null;
+  premiumTarget: string | null;
+  /** One condition that voids the call. */
+  cancelIf: string | null;
+  /** Data time and source, e.g. "14:05 IST · live". */
+  asOf: string | null;
   timeframe: string | null;
 }
 
@@ -113,16 +123,35 @@ const TRADE_KEYS: Record<string, keyof TradeIdea> = {
   rr: 'riskReward',
   contract: 'contract',
   strike: 'contract',
+  confidence: 'confidence',
+  premium_entry: 'premiumEntry',
+  'premium entry': 'premiumEntry',
+  premium_stop: 'premiumStop',
+  'premium stop': 'premiumStop',
+  premium_target: 'premiumTarget',
+  'premium target': 'premiumTarget',
+  cancel_if: 'cancelIf',
+  'cancel if': 'cancelIf',
+  as_of: 'asOf',
+  'as of': 'asOf',
   timeframe: 'timeframe'
 };
 
 const EMPTY_VALUE = /^(—|-|–|--|n\/a|none|na)$/i;
+
+/** "NO TRADE" / "no-trade" → NO_TRADE; otherwise the first word, upper-cased. */
+function biasOf(value: string): string | null {
+  const upper = value.toUpperCase();
+  if (/^NO[\s_-]*TRADE\b/.test(upper)) return 'NO_TRADE';
+  return upper.split(/[\s(]/)[0] ?? null;
+}
 
 /** A ```trade block's `key: value` lines, or null when it has no valid bias. */
 export function parseTrade(body: string): TradeIdea | null {
   const idea: TradeIdea = {
     bias: 'HOLD',
     conviction: null,
+    confidence: null,
     instrument: null,
     entry: null,
     stop: null,
@@ -130,6 +159,11 @@ export function parseTrade(body: string): TradeIdea | null {
     target2: null,
     riskReward: null,
     contract: null,
+    premiumEntry: null,
+    premiumStop: null,
+    premiumTarget: null,
+    cancelIf: null,
+    asOf: null,
     timeframe: null
   };
   let bias: string | null = null;
@@ -139,10 +173,10 @@ export function parseTrade(body: string): TradeIdea | null {
     const field = TRADE_KEYS[(match[1] ?? '').toLowerCase()];
     const value = (match[2] ?? '').replace(/\*\*/g, '').trim();
     if (!field || EMPTY_VALUE.test(value)) continue;
-    if (field === 'bias') bias = value.toUpperCase().split(/[\s(]/)[0] ?? null;
+    if (field === 'bias') bias = biasOf(value);
     else idea[field] = value;
   }
-  if (bias !== 'BUY' && bias !== 'SELL' && bias !== 'HOLD') return null;
+  if (bias !== 'BUY' && bias !== 'SELL' && bias !== 'HOLD' && bias !== 'NO_TRADE') return null;
   return { ...idea, bias };
 }
 
